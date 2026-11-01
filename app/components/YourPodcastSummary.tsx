@@ -2,36 +2,40 @@
 import { useMyReview } from '@/app/auth/MyReviews';
 import { useUser } from '@/app/auth/UserContext';
 import { AnimatedCount } from '@/app/components/AnimatedCount';
-import { byPodcastRank } from '@/utils/podcastRanking';
+import {
+  byPodcastRank,
+  PodcastSummary,
+  summarizePodcast,
+} from '@/utils/podcastRanking';
 import { supabase } from '@/utils/supabase/client';
 import { BarChart, ThumbsDown, ThumbsUp } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-
-type Summary = {
-  likes_count: number;
-  dislikes_count: number;
-  rank: number;
-  total: number;
-};
+import { useEffect, useRef, useState } from 'react';
 
 // Compact "your history with this podcast" summary, shown under the podcast
 // name on the episode page. Reuses the same cached/revalidated data source as
-// YouAndPodcast, fetched in the browser so the episode page stays cacheable.
-// Refetches when you like/dislike this episode.
+// YouAndPodcast. Personalized pages pass it from the server; otherwise it is
+// fetched in the browser. Refetches when you like/dislike this episode.
 export default function YourPodcastSummary({
   podcastId,
   episodeId,
+  initialSummary,
 }: {
   podcastId: number;
   episodeId: number;
+  initialSummary?: PodcastSummary | null;
 }) {
   const user = useUser();
   const { review } = useMyReview(episodeId);
   const reviewType = review?.review_type;
-  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summary, setSummary] = useState(initialSummary ?? null);
+  const fromServer = useRef(initialSummary !== undefined);
 
   useEffect(() => {
+    if (fromServer.current) {
+      fromServer.current = false;
+      return;
+    }
     if (!user) return setSummary(null);
     let cancelled = false;
     Promise.all([
@@ -44,18 +48,8 @@ export default function YourPodcastSummary({
       supabase.rpc('get_podcast_reviews', { username_param: user.username }),
     ]).then(([{ data }, { data: podcasts }]) => {
       if (cancelled) return;
-      const reviews = data?.[0];
-      const ranking = podcasts ? [...podcasts].sort(byPodcastRank) : [];
-      setSummary(
-        reviews
-          ? {
-              likes_count: reviews.likes_count,
-              dislikes_count: reviews.dislikes_count,
-              rank: ranking.findIndex((p) => p.id === podcastId) + 1,
-              total: ranking.length,
-            }
-          : null,
-      );
+      const ranking = podcasts ? [...podcasts].sort(byPodcastRank) : null;
+      setSummary(summarizePodcast(data, ranking, podcastId));
     });
     return () => {
       cancelled = true;

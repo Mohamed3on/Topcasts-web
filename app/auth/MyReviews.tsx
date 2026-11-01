@@ -8,30 +8,41 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 
-type MyReview = { review_type: ReviewType; text: string | null } | null;
+export type MyReview = { review_type: ReviewType; text: string | null } | null;
 
 const MyReviewsContext = createContext<{
   reviews: Record<number, MyReview> | null;
   setReviewType: (episodeId: number, type: ReviewType | null) => void;
 } | null>(null);
 
-// The signed-in user's reviews for the episodes on a cached page, fetched in
-// the browser so the page HTML stays the same for everyone.
+// The signed-in user's reviews for the episodes on a page. Personalized pages
+// pass them from the server (`initialReviews`) so they are right on first
+// paint; otherwise they are fetched in the browser.
 export const MyReviewsProvider = ({
   episodeIds,
+  initialReviews,
   children,
 }: {
   episodeIds: number[];
+  initialReviews?: Record<number, MyReview>;
   children: React.ReactNode;
 }) => {
   const user = useUser();
-  const [reviews, setReviews] = useState<Record<number, MyReview> | null>(null);
+  const [reviews, setReviews] = useState<Record<number, MyReview> | null>(
+    initialReviews ?? null,
+  );
+  const fromServer = useRef(initialReviews !== undefined);
   const ids = episodeIds.join(',');
 
   useEffect(() => {
+    if (fromServer.current) {
+      fromServer.current = false;
+      return;
+    }
     setReviews(null);
     if (!user) return;
     let cancelled = false;

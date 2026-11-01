@@ -2,16 +2,23 @@ import { MyReviewsProvider } from '@/app/auth/MyReviews';
 import { EpisodeCard, EpisodeForCard } from '@/app/episodes/EpisodeCard';
 import { Button } from '@/components/ui/button';
 import { getCachedPopularEpisodes } from '@/utils/supabase/server-cache';
+import { getMyReviews } from '@/utils/supabase/session';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment } from 'react';
 
-export const EpisodeGridLanding = async () => {
+export const EpisodeGridLanding = async ({
+  personalized,
+}: {
+  personalized?: boolean;
+}) => {
   const episodes = await getCachedPopularEpisodes();
+  const episodeIds = episodes?.map(({ id }) => id!) ?? [];
+  const myReviews = personalized ? await getMyReviews(episodeIds) : undefined;
 
   return (
     <Fragment>
-      <MyReviewsProvider episodeIds={episodes?.map(({ id }) => id!) ?? []}>
+      <MyReviewsProvider episodeIds={episodeIds} initialReviews={myReviews}>
         {episodes?.map((episode) => (
           <EpisodeCard
             episode={episode as EpisodeForCard}

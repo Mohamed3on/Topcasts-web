@@ -7,7 +7,9 @@ import { useRouter } from 'next/navigation';
 export default function LogOut() {
   const router = useRouter();
   const logout = async () => {
-    const { error } = await supabase.auth.signOut();
+    // This device only; the refresh, without the session cookie, lands on the
+    // cached page.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       console.error('Error logging out:', error);
       return;

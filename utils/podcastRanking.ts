@@ -12,3 +12,26 @@ const rankScore = (p: RankablePodcast) =>
 
 export const byPodcastRank = (a: RankablePodcast, b: RankablePodcast) =>
   rankScore(b) - rankScore(a);
+
+export type PodcastSummary = {
+  likes_count: number;
+  dislikes_count: number;
+  rank: number;
+  total: number;
+};
+
+/** Your likes/dislikes for a podcast and its place in your ranked podcasts. */
+export const summarizePodcast = (
+  reviews: { likes_count: number; dislikes_count: number }[] | null,
+  ranking: { id: number }[] | null,
+  podcastId: number,
+): PodcastSummary | null => {
+  const summary = reviews?.[0];
+  if (!summary) return null;
+  return {
+    likes_count: summary.likes_count,
+    dislikes_count: summary.dislikes_count,
+    rank: (ranking?.findIndex((p) => p.id === podcastId) ?? -1) + 1,
+    total: ranking?.length ?? 0,
+  };
+};

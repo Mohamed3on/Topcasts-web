@@ -14,10 +14,19 @@ export type User = {
 };
 const UserContext = createContext<User | null>(null);
 
-// The signed-in user is loaded in the browser so pages can be served from the
-// ISR cache instead of reading auth cookies on every request.
-export const UserProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+// `initialUser` comes from the server on pages that render per request, so the
+// header is right on first paint. Cached pages only serve visitors without a
+// session cookie, who start signed out; the browser checks once in case one
+// was set since.
+export const UserProvider = ({
+  initialUser,
+  children,
+}: {
+  initialUser?: User | null;
+  children: React.ReactNode;
+}) => {
+  const [user, setUser] = useState<User | null>(initialUser ?? null);
+  const fromServer = initialUser !== undefined;
 
   useEffect(() => {
     const loadProfile = async (userId?: string) => {
@@ -32,12 +41,13 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION' && fromServer) return;
       // Defer: Supabase calls made inside this callback can deadlock.
       setTimeout(() => loadProfile(session?.user.id), 0);
     });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [fromServer]);
 
   return <UserContext.Provider value={user}>{children}</UserContext.Provider>;
 };

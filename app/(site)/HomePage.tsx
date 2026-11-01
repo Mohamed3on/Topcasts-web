@@ -9,9 +9,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-export const revalidate = 3600;
-
-export default async function Home() {
+/** The home page; `personalized` renders the signed-in user's ratings on the server. */
+export function HomePage({ personalized }: { personalized?: boolean }) {
   return (
     <div className="container flex w-screen flex-col items-center justify-center gap-4">
       <div className="flex flex-col gap-2">
@@ -73,7 +72,7 @@ export default async function Home() {
               <SkeletonEpisodeCard key={i}></SkeletonEpisodeCard>
             ))}
           >
-            <EpisodeGridLanding />
+            <EpisodeGridLanding personalized={personalized} />
           </Suspense>
         </ul>
       </div>

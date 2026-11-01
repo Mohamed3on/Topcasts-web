@@ -7,6 +7,7 @@ import { SpotifyIcon } from '@/components/SpotifyIcon';
 import { Twitter } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { PodcastSummary } from '@/utils/podcastRanking';
 import { EpisodeDetails } from './api/types';
 
 const formatDuration = (duration: number) => {
@@ -39,8 +40,10 @@ const Duration = ({ episodeDetails }: { episodeDetails: EpisodeDetails }) => {
 
 export const Episode = ({
   episodeDetails,
+  podcastSummary,
 }: {
   episodeDetails: EpisodeDetails;
+  podcastSummary?: PodcastSummary | null;
 }) => {
   return (
     <main className="flex flex-col items-center p-4 md:p-12">
@@ -84,6 +87,7 @@ export const Episode = ({
             <YourPodcastSummary
               podcastId={episodeDetails.podcast_id}
               episodeId={episodeDetails.id!}
+              initialSummary={podcastSummary}
             />
           )}
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
