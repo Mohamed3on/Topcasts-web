@@ -3,8 +3,6 @@ import './globals.css';
 
 import Header from '@/app/Header';
 import { UserProvider } from '@/app/auth/UserContext';
-import { createClient } from '@/utils/supabase/ssr';
-import { getCachedProfile } from '@/utils/supabase/server-cache';
 import type { Viewport } from 'next';
 import { Toaster } from 'sonner';
 
@@ -23,23 +21,17 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const userInfo = user ? await getCachedProfile(user.id) : null;
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className={'min-h-screen bg-background font-sans antialiased'}>
         <main>
-          <UserProvider user={userInfo}>
-            <Header user={userInfo} />
+          <UserProvider>
+            <Header />
             {children}
 
             <Toaster closeButton richColors />

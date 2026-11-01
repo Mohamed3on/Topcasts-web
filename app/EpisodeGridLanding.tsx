@@ -1,30 +1,24 @@
+import { MyReviewsProvider } from '@/app/auth/MyReviews';
 import { EpisodeCard, EpisodeForCard } from '@/app/episodes/EpisodeCard';
 import { Button } from '@/components/ui/button';
 import { getCachedPopularEpisodes } from '@/utils/supabase/server-cache';
-import { createClient } from '@/utils/supabase/ssr';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment } from 'react';
 
 export const EpisodeGridLanding = async () => {
-  const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const userId = userData?.user?.id;
-
-  const episodeData = await getCachedPopularEpisodes(userId);
-  const episodes = episodeData?.map((episode: any) => ({
-    ...episode,
-    review_type: episode?.podcast_episode_review?.[0]?.review_type || null,
-  }));
+  const episodes = await getCachedPopularEpisodes();
 
   return (
     <Fragment>
-      {episodes?.map((episode) => (
-        <EpisodeCard
-          episode={episode as EpisodeForCard}
-          key={episode.id}
-        ></EpisodeCard>
-      ))}
+      <MyReviewsProvider episodeIds={episodes?.map(({ id }) => id!) ?? []}>
+        {episodes?.map((episode) => (
+          <EpisodeCard
+            episode={episode as EpisodeForCard}
+            key={episode.id}
+          ></EpisodeCard>
+        ))}
+      </MyReviewsProvider>
       <Button
         className="text-md group grid transform place-self-center transition duration-100 active:scale-95"
         asChild

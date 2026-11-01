@@ -1,4 +1,5 @@
 import { Episode } from '@/app/Episode';
+import { MyReviewsProvider } from '@/app/auth/MyReviews';
 import { formatUrls } from '@/app/api/episode/utils';
 import { EpisodeDetails } from '@/app/api/types';
 import { Metadata } from 'next';
@@ -7,6 +8,14 @@ import {
   getCachedEpisodeDetails,
   getCachedEpisodeMetadata,
 } from '@/utils/supabase/server-cache';
+
+// ISR: rendered on first visit, then served from the cache for an hour
+// (matches the episode data cache).
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -44,10 +53,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({
   params,
 }: {
-  params: Promise<{ id: string; slug: string }>;
+  params: Promise<{ id: string; slug?: string[] }>;
 }) {
-  const { id } = await params;
+  const { id, slug } = await params;
+  // Only /episode/:id and /episode/:id/:slug exist; deeper paths are crawler
+  // traps built from relative links in episode descriptions.
+  if (slug && slug.length > 1) notFound();
   const response = await getEpisodeDetails(id);
 
-  return <Episode episodeDetails={response} />;
+  return (
+    <MyReviewsProvider episodeIds={[response.id!]}>
+      <Episode episodeDetails={response} />
+    </MyReviewsProvider>
+  );
 }

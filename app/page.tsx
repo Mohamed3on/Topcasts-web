@@ -9,6 +9,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
+export const revalidate = 3600;
+
 export default async function Home() {
   return (
     <div className="container flex w-screen flex-col items-center justify-center gap-4">

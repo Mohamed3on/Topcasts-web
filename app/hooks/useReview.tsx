@@ -1,5 +1,6 @@
 'use client';
 import { ReviewType } from '@/app/api/types';
+import { useMyReview } from '@/app/auth/MyReviews';
 import { useUser } from '@/app/auth/UserContext';
 import { toggleReview as toggleReviewAction } from '@/app/episodes/actions';
 import { useRouter } from 'next/navigation';
@@ -10,6 +11,7 @@ export const useReview = (episodeId: number, reviewType?: ReviewType) => {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const user = useUser();
+  const { setReviewType } = useMyReview(episodeId);
 
   const toggleReview = useCallback(
     async (type: ReviewType) => {
@@ -24,7 +26,9 @@ export const useReview = (episodeId: number, reviewType?: ReviewType) => {
 
       const success = !result.error;
 
-      if (!success) {
+      if (success) {
+        setReviewType?.(episodeId, reviewType === type ? null : type);
+      } else {
         toast('Error updating your rating, please try again later', {
           className: 'bg-red-500 text-white',
         });
@@ -33,7 +37,7 @@ export const useReview = (episodeId: number, reviewType?: ReviewType) => {
       setIsLoading(false);
       return success;
     },
-    [user?.id, router, reviewType, episodeId],
+    [user?.id, router, reviewType, episodeId, setReviewType],
   );
 
   return { toggleReview, isLoading };

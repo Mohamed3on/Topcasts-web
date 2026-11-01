@@ -5,7 +5,7 @@ import { unstable_cache } from 'next/cache';
 
 // Create a non-SSR Supabase client for server-side caching
 // This client doesn't use cookies, so it can be used inside unstable_cache
-function createServerClient() {
+export function createServerClient() {
   return createSupabaseClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

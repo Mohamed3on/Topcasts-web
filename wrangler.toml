@@ -40,3 +40,12 @@ bucket_name = "topcasts-cache"
 binding = "NEXT_TAG_CACHE_D1"
 database_name = "topcasts-tag-cache"
 database_id = "0aab0330-fcd7-4749-8f97-0b8a2cb92f81"
+
+# Durable Object queue for ISR revalidation
+[[durable_objects.bindings]]
+name = "NEXT_CACHE_DO_QUEUE"
+class_name = "DOQueueHandler"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DOQueueHandler"]

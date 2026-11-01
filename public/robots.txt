@@ -1,0 +1,10 @@
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: AhrefsBot
+User-agent: DotBot
+User-agent: BacklinksExtendedBot
+Disallow: /
+
+User-agent: *
+Disallow: /login
+Disallow: /api/

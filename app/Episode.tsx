@@ -7,7 +7,6 @@ import { SpotifyIcon } from '@/components/SpotifyIcon';
 import { Twitter } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { EpisodeDetails } from './api/types';
 
 const formatDuration = (duration: number) => {
@@ -82,9 +81,10 @@ export const Episode = ({
             {episodeDetails.podcast_name}
           </Link>
           {episodeDetails.podcast_id && (
-            <Suspense fallback={null}>
-              <YourPodcastSummary podcastId={episodeDetails.podcast_id} />
-            </Suspense>
+            <YourPodcastSummary
+              podcastId={episodeDetails.podcast_id}
+              episodeId={episodeDetails.id!}
+            />
           )}
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             {episodeDetails.date_published && (

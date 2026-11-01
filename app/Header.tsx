@@ -1,4 +1,5 @@
-import { User } from '@/app/auth/UserContext';
+'use client';
+import { useUser } from '@/app/auth/UserContext';
 import { Button } from '@/components/ui/button';
 import {
   BarChart,
@@ -22,8 +23,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-const Header = async ({ user: userInfo }: { user: User | null }) => {
-
+const Header = () => {
+  const userInfo = useUser();
   return (
     <header className="sticky top-0 z-10  mb-8 flex w-full items-center justify-between border-b bg-background/95 px-4 py-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="md:hidden">

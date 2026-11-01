@@ -1,4 +1,4 @@
-import { createClient } from '@/utils/supabase/ssr';
+import { createServerClient } from '@/utils/supabase/server-cache';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ThumbsUp, ThumbsDown, Twitter } from 'lucide-react';
@@ -7,13 +7,19 @@ import { Database } from '@/app/api/types/supabase';
 type TopEpisode =
   Database['public']['Functions']['get_top_episodes_by_genre']['Returns'][number];
 
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
 export default async function GenrePage({
   params,
 }: {
   params: Promise<{ name: string }>;
 }) {
   const { name } = await params;
-  const supabase = await createClient();
+  const supabase = createServerClient();
 
   const capitalizedName = decodeURIComponent(name)
     .split('-')
