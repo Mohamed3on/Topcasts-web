@@ -32,7 +32,11 @@ const MobileNav = () => {
             asChild
             variant={'link'}
           >
-            <Link href="/episodes" className="group flex items-center gap-1">
+            <Link
+              href="/episodes"
+              prefetch={false}
+              className="group flex items-center gap-1"
+            >
               <Flame className="h-6 w-6 group-hover:text-orange-600" />
 
               <span>Browse Top Episodes</span>

@@ -46,6 +46,7 @@ const AddEpisodeButtonInner = ({
       <Link
         href={href}
         rel="nofollow"
+        prefetch={false}
         className="flex items-center justify-start gap-1"
       >
         {children}

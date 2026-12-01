@@ -56,7 +56,7 @@ export function HomePage({ personalized }: { personalized?: boolean }) {
           variant={'secondary'}
           className="group transform transition duration-100 active:scale-95"
         >
-          <Link href="/episodes">
+          <Link href="/episodes" prefetch={false}>
             <div className="flex items-center gap-1">
               <span>Explore top episodes</span>
               <ArrowRight className="h-4 w-4 translate-x-0 transform transition-transform duration-300 group-hover:translate-x-1 " />

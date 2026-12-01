@@ -41,7 +41,11 @@ const Header = () => {
 
       <div className="flex items-center gap-4 ">
         <Button className="group hidden md:flex" asChild variant="link">
-          <Link href="/episodes" className="flex items-center gap-1">
+          <Link
+            href="/episodes"
+            prefetch={false}
+            className="flex items-center gap-1"
+          >
             <Flame className="h-6 w-6 group-hover:text-orange-600" />
 
             <span>Browse Top Episodes</span>
@@ -115,7 +119,7 @@ const Header = () => {
 
       {!userInfo && (
         <Button asChild variant="link">
-          <Link href="/login" className="flex  gap-1">
+          <Link href="/login" prefetch={false} className="flex  gap-1">
             <LogInIcon className="h-5 w-5" />
             <span>Login</span>
           </Link>

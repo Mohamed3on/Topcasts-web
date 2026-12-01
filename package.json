@@ -63,5 +63,8 @@
     "tailwindcss": "^3.3.0",
     "typescript": "^5",
     "wrangler": "4.76.0"
+  },
+  "patchedDependencies": {
+    "@opennextjs/aws@3.9.16": "patches/@opennextjs%2Faws@3.9.16.patch"
   }
 }
