@@ -33,7 +33,11 @@ def simplify_tweet(tweet):
 
 
 async def main():
-    api = API(os.path.join(os.path.dirname(__file__), "accounts.db"))
+    api = API(
+        os.path.join(os.path.dirname(__file__), "accounts.db"),
+        proxy=os.environ.get("proxy"),
+        raise_when_no_account=True,
+    )
     await api.pool.add_account(
         "cookie_account",
         "unused",

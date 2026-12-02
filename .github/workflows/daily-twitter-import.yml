@@ -4,45 +4,35 @@ on:
   schedule:
     - cron: '0 0 * * *' # Runs at 00:00 UTC every day
   workflow_dispatch: # Allows manual triggering
-  push:
-    branches:
-      - master
+
 jobs:
   run_scripts:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.x'
+      - uses: astral-sh/setup-uv@v6
 
-      - name: List directory contents
-        run: |
-          echo "Current directory:"
-            pwd
-          echo "Contents:"
-          ls -R
-
-      - name: Install Python dependencies
-        run: pip install twscrape
-
-      - name: Run Python script
+      # X refuses searches from GitHub's IPs, so they go through a residential proxy.
+      - name: Search X for episode links
         env:
           ct0: ${{ secrets.CT0 }}
           auth_token: ${{ secrets.AUTH_TOKEN }}
-        run: python import-tweets/main.py
+          proxy: ${{ secrets.X_PROXY }}
+        run: uv run --with twscrape python import-tweets/main.py
 
-      - name: Set up bun
-        uses: oven-sh/setup-bun@v1
+      - uses: oven-sh/setup-bun@v2
 
-      - name: Install dependencies
-        run: bun install
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('bun.lock') }}
 
-      - name: Run script
+      - run: bun install --frozen-lockfile
+
+      - name: Save shares to Supabase
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
