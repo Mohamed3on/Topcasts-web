@@ -18,11 +18,13 @@ export default async function YourRank({ podcastId }: { podcastId: number }) {
       href={`/user/${profile.username}/podcast/statistics`}
       prefetch={false}
       title={`Your #${summary.rank} podcast of the ${summary.total} you've rated`}
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-primary transition-colors duration-150 ease-out hover:bg-primary/15"
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-primary transition-colors duration-150 ease-out hover:bg-primary/15"
     >
       <BarChart className="h-3.5 w-3.5" aria-hidden />
-      Your #{summary.rank}
-      <span className="font-normal">of {summary.total}</span>
+      <span>
+        Your #{summary.rank}{' '}
+        <span className="font-normal">of {summary.total}</span>
+      </span>
     </Link>
   );
 }
