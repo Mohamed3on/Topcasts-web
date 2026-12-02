@@ -3,7 +3,7 @@
 import { cn, formatDate } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 export type Verdict = 'liked' | 'skipped' | 'unrated';
 type StripEpisode = {
@@ -29,18 +29,63 @@ const href = (e: StripEpisode) => `/episode/${e.id}/${e.slug ?? ''}`;
 
 /**
  * One tick per episode, oldest first: the show's track record on Topcasts.
- * Pointing at a tick (hover, first tap, or arrow keys) names it below.
+ * Pointing at a tick (hover, first tap, or arrow keys) names it below and
+ * highlights its row in the list; pointing at a row lights its tick.
  */
 export default function VerdictStrip({
   episodes,
+  onPage,
 }: {
   episodes: StripEpisode[];
+  /** Episodes listed on the current page of the ranked list. */
+  onPage: number[];
 }) {
   const router = useRouter();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const active = activeIndex === null ? null : episodes[activeIndex];
   const liked = episodes.filter((e) => e.verdict === 'liked').length;
   const skipped = episodes.filter((e) => e.verdict === 'skipped').length;
+  const listed = useMemo(() => new Set(onPage), [onPage]);
+  const firstYear = episodes.find((e) => e.date)?.date?.slice(0, 4);
+  const lastYear = episodes.findLast((e) => e.date)?.date?.slice(0, 4);
+
+  // Rows of the ranked list carry data-episode-row; hovering or focusing one
+  // makes its tick the active one.
+  useEffect(() => {
+    const indexById = new Map(episodes.map((e, i) => [e.id, i]));
+    const rowIndex = (target: EventTarget | null) => {
+      const id = (target as Element | null)
+        ?.closest?.('[data-episode-row]')
+        ?.getAttribute('data-episode-row');
+      return id ? (indexById.get(Number(id)) ?? null) : null;
+    };
+    const enter = (e: Event) => {
+      const i = rowIndex(e.target);
+      if (i !== null) setActiveIndex(i);
+    };
+    const leave = (e: PointerEvent | FocusEvent) => {
+      if (rowIndex(e.target) !== null && rowIndex(e.relatedTarget) === null)
+        setActiveIndex(null);
+    };
+    document.addEventListener('pointerover', enter);
+    document.addEventListener('focusin', enter);
+    document.addEventListener('pointerout', leave);
+    document.addEventListener('focusout', leave);
+    return () => {
+      document.removeEventListener('pointerover', enter);
+      document.removeEventListener('focusin', enter);
+      document.removeEventListener('pointerout', leave);
+      document.removeEventListener('focusout', leave);
+    };
+  }, [episodes]);
+
+  // ...and the active tick highlights its row.
+  useEffect(() => {
+    if (!active) return;
+    const row = document.querySelector(`[data-episode-row="${active.id}"]`);
+    row?.setAttribute('data-active', '');
+    return () => row?.removeAttribute('data-active');
+  }, [active]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const last = episodes.length - 1;
@@ -84,6 +129,7 @@ export default function VerdictStrip({
         }}
         className="-m-1 flex flex-wrap items-end gap-[3px] rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+        {firstYear && <YearLabel year={firstYear} />}
         {episodes.map((e, i) => (
           <span
             key={e.id}
@@ -93,13 +139,24 @@ export default function VerdictStrip({
               // Mouse: hover already named it, so go. Touch: the first tap names it.
               activeIndex === i ? router.push(href(e)) : setActiveIndex(i)
             }
-            className={cn(
-              'w-2 cursor-pointer rounded-[2px] transition-opacity duration-150 ease-out',
-              tick[e.verdict],
-              active && activeIndex !== i && 'opacity-40',
-            )}
-          />
+            className="flex cursor-pointer flex-col items-center gap-[3px]"
+          >
+            <span
+              className={cn(
+                'w-2 rounded-[2px] transition-opacity duration-150 ease-out',
+                tick[e.verdict],
+                active && activeIndex !== i && 'opacity-40',
+              )}
+            />
+            <span
+              className={cn(
+                'h-1 w-1 rounded-full',
+                listed.has(e.id) ? 'bg-slate-500' : 'bg-transparent',
+              )}
+            />
+          </span>
         ))}
+        {lastYear && <YearLabel year={lastYear} />}
       </div>
       <p
         id="verdict-caption"
@@ -141,9 +198,24 @@ export default function VerdictStrip({
               {' '}
               · {episodes.length} episodes on Topcasts
             </span>
+            {listed.size > 0 && (
+              <span className="hidden text-muted-foreground sm:inline">
+                {' · '}
+                <span className="mb-0.5 mr-1.5 inline-block h-1 w-1 rounded-full bg-slate-500 align-middle" />
+                listed below
+              </span>
+            )}
           </>
         )}
       </p>
     </div>
+  );
+}
+
+function YearLabel({ year }: { year: string }) {
+  return (
+    <span className="flex items-center self-stretch px-1 pb-[7px] text-xs tabular-nums text-muted-foreground">
+      {year}
+    </span>
   );
 }

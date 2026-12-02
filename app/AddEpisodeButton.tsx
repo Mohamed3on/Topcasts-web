@@ -2,7 +2,7 @@
 import { AddEpisodeDrawer } from '@/app/AddEpisodeDrawer';
 import { useUser } from '@/app/auth/UserContext';
 
-import { Button } from '@/components/ui/button';
+import { Button, ButtonProps } from '@/components/ui/button';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { Suspense, useCallback } from 'react';
@@ -10,11 +10,13 @@ import React, { Suspense, useCallback } from 'react';
 type AddEpisodeButtonProps = {
   children?: React.ReactNode;
   openIfQueryParamExists?: string;
+  variant?: ButtonProps['variant'];
 };
 
 const AddEpisodeButtonInner = ({
   children,
   openIfQueryParamExists,
+  variant = 'link',
 }: AddEpisodeButtonProps) => {
   const user = useUser();
   const pathname = usePathname();
@@ -35,14 +37,14 @@ const AddEpisodeButtonInner = ({
 
   return user ? (
     <AddEpisodeDrawer openIfQueryParamExists={openIfQueryParamExists}>
-      <Button asChild variant="link">
+      <Button asChild variant={variant}>
         <Link href={href} className="flex items-center justify-start gap-1">
           {children}
         </Link>
       </Button>
     </AddEpisodeDrawer>
   ) : (
-    <Button asChild variant="link">
+    <Button asChild variant={variant}>
       <Link
         href={href}
         rel="nofollow"
@@ -60,7 +62,7 @@ const AddEpisodeButtonInner = ({
 const AddEpisodeButton = (props: AddEpisodeButtonProps) => (
   <Suspense
     fallback={
-      <Button asChild variant="link">
+      <Button asChild variant={props.variant ?? 'link'}>
         <span className="flex items-center justify-start gap-1">
           {props.children}
         </span>

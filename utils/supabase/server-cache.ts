@@ -157,7 +157,7 @@ export const getCachedPopularEpisodes = async (userId?: string) => {
             `id, slug, episode_name, image_url, podcast_name, description, twitter_shares, likes, dislikes`,
           )
           .order('popularity_score', { ascending: false })
-          .limit(5);
+          .limit(6);
         return data;
       }
 
@@ -169,7 +169,7 @@ export const getCachedPopularEpisodes = async (userId?: string) => {
         )
         .eq('podcast_episode_review.user_id', userId)
         .order('popularity_score', { ascending: false })
-        .limit(5);
+        .limit(6);
       return data;
     },
     ['popular-episodes', userId || 'anon'],

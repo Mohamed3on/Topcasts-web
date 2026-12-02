@@ -30,6 +30,19 @@ async function getEpisodes(podcastId: number, page: number) {
   return { episodes: data, ratedBy, hasNextPage: data.length === PAGE_SIZE };
 }
 
+/** The ids getEpisodes lists on this page, in the same ranking. */
+export async function getPageEpisodeIds(podcastId: number, page: number) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('episode_with_rating_data')
+    .select('id')
+    .eq('podcast_id', podcastId)
+    .order('popularity_score', { ascending: false })
+    .order('date_published', { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  return (data ?? []).map((e) => e.id!);
+}
+
 const formatDuration = (ms: number | null) => {
   if (!ms) return null;
   const minutes = Math.round(ms / 60000);
@@ -57,7 +70,7 @@ export default async function PodcastEpisodes({
 
   return (
     <MyReviewsProvider episodeIds={episodes.map((e) => e.id!)}>
-      <ol className="mt-4 divide-y divide-slate-100 border-y border-slate-100">
+      <ol className="mt-4 divide-y divide-slate-100 border-y border-slate-100 sm:-mx-3">
         {episodes.map((episode, i) => {
           const meta = [
             episode.date_published && formatDate(episode.date_published),
@@ -66,7 +79,8 @@ export default async function PodcastEpisodes({
           return (
             <li
               key={episode.id}
-              className="group relative grid grid-cols-[2rem_1fr] gap-x-3 gap-y-3 py-4 sm:grid-cols-[2.5rem_1fr_auto] sm:items-center sm:gap-x-5"
+              data-episode-row={episode.id}
+              className="group relative grid grid-cols-[2rem_1fr] gap-x-3 gap-y-3 py-4 transition-colors duration-150 ease-out data-[active]:bg-slate-50 sm:grid-cols-[2.5rem_1fr_auto] sm:items-center sm:gap-x-5 sm:px-3"
             >
               <span className="pt-0.5 text-right text-lg font-semibold tabular-nums text-slate-500 sm:pt-0 sm:text-xl">
                 {(page - 1) * PAGE_SIZE + i + 1}

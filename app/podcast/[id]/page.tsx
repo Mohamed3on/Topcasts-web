@@ -121,7 +121,7 @@ export default async function PodcastPage({
 
       <section aria-label="Ratings" className="mt-8">
         <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-          <PodcastVerdicts podcastId={podcast.id} />
+          <PodcastVerdicts podcastId={podcast.id} page={pageNumber} />
         </Suspense>
         {user && (
           <Suspense>
