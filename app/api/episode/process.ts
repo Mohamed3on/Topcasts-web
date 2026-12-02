@@ -44,13 +44,18 @@ export function tryRevalidate(tag: string) {
   }
 }
 
+// The voter reads these back straight away, so expire them now: 'max' would
+// serve the pre-vote counts and rank until a later request rebuilds them, and
+// it would stop a Server Action from re-rendering the page with the new ones.
+const expireNow = { expire: 0 };
+
 export function revalidateReviewTags(episodeId: number) {
-  revalidateTag(`episode-details:${episodeId}`, 'max');
-  revalidateTag('search-episodes', 'max');
-  revalidateTag('user-podcast-reviews', 'max');
+  revalidateTag(`episode-details:${episodeId}`, expireNow);
+  revalidateTag('search-episodes', expireNow);
+  revalidateTag('user-podcast-reviews', expireNow);
   // A like/dislike reorders your podcast ranking, so the episode page's rank
   // badge must refresh too — otherwise it drifts from the statistics page.
-  revalidateTag('podcast-ranking', 'max');
+  revalidateTag('podcast-ranking', expireNow);
 }
 
 export async function lookupEpisodeByUrl(url: string) {
