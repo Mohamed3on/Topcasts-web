@@ -63,12 +63,28 @@ export const Episode = ({
             likes={episodeDetails.likes || 0}
             dislikes={episodeDetails.dislikes || 0}
           />
-          {episodeDetails.twitter_shares! > 0 && (
-            <div className="flex items-center gap-1.5 text-blue-500">
-              <Twitter className="h-5 w-5" />
-              <span className="text-sm">
-                {episodeDetails.twitter_shares} Recommendations
+          {!!episodeDetails.social_share?.length && (
+            <div className="flex w-64 flex-col items-center gap-2 text-sm">
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <Twitter className="h-4 w-4" />
+                Recommended by
               </span>
+              <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1">
+                {episodeDetails.social_share.map(
+                  ({ twitter_screen_name, tweet_id }) => (
+                    <li key={tweet_id ?? twitter_screen_name}>
+                      <a
+                        href={`https://x.com/${twitter_screen_name}${tweet_id ? `/status/${tweet_id}` : ''}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary/80 underline transition-colors hover:text-primary/60 hover:no-underline"
+                      >
+                        @{twitter_screen_name}
+                      </a>
+                    </li>
+                  ),
+                )}
+              </ul>
             </div>
           )}
         </div>

@@ -23,10 +23,12 @@ export const getCachedEpisodeDetails = async (episodeId: string) => {
         .select(
           `
         *,
-        podcast_episode_url (url, type)
+        podcast_episode_url (url, type),
+        social_share (twitter_screen_name, tweet_id)
       `,
         )
         .eq('id', parseInt(episodeId))
+        .order('shared_at', { referencedTable: 'social_share', ascending: false })
         .single();
 
       if (error) {

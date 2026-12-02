@@ -31,6 +31,7 @@ export type EpisodeDetails =
       apple?: string;
       castro?: string;
     };
+    social_share?: { twitter_screen_name: string; tweet_id: string | null }[];
   };
 
 export type ReviewType = 'like' | 'dislike';
