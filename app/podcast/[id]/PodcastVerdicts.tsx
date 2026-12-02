@@ -1,22 +1,20 @@
 import VerdictStrip, { Verdict } from '@/app/podcast/[id]/VerdictStrip';
-import { getPageEpisodeIds } from '@/app/podcast/[id]/PodcastEpisodes';
+import { getMyPodcastSummary } from '@/utils/supabase/session';
 import { createClient } from '@/utils/supabase/ssr';
 
 export default async function PodcastVerdicts({
   podcastId,
-  page,
 }: {
   podcastId: number;
-  page: number;
 }) {
   const supabase = await createClient();
-  const [{ data }, onPage] = await Promise.all([
+  const [{ data }, summary] = await Promise.all([
     supabase
       .from('episode_with_rating_data')
       .select('id, slug, episode_name, date_published, likes, dislikes')
       .eq('podcast_id', podcastId)
       .order('date_published', { ascending: true }),
-    getPageEpisodeIds(podcastId, page),
+    getMyPodcastSummary(podcastId),
   ]);
 
   const episodes = (data ?? []).map((e) => ({
@@ -30,7 +28,17 @@ export default async function PodcastVerdicts({
         ? 'skipped'
         : 'unrated') as Verdict,
   }));
-
   if (!episodes.length) return null;
-  return <VerdictStrip episodes={episodes} onPage={onPage} />;
+
+  // Usually you are the only rater, so your counts are the verdicts.
+  const liked = episodes.filter((e) => e.verdict === 'liked').length;
+  const skipped = episodes.filter((e) => e.verdict === 'skipped').length;
+  const mine =
+    summary &&
+    summary.likes_count + summary.dislikes_count > 0 &&
+    (summary.likes_count !== liked || summary.dislikes_count !== skipped)
+      ? { liked: summary.likes_count, skipped: summary.dislikes_count }
+      : undefined;
+
+  return <VerdictStrip episodes={episodes} mine={mine} />;
 }

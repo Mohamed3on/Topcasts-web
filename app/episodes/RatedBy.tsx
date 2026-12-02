@@ -1,7 +1,6 @@
 import { createServerClient } from '@/utils/supabase/server-cache';
-import Image from 'next/image';
 
-type Rater = { name: string; avatar_url: string | null };
+type Rater = { id: string; name: string; avatar_url: string | null };
 export type RatedBy = { liked: Rater[]; skipped: Rater[] };
 
 /**
@@ -31,45 +30,10 @@ export async function getRatedBy(
     if (!p?.name) continue;
     const entry = (ratedBy[r.episode_id] ??= { liked: [], skipped: [] });
     (r.review_type === 'like' ? entry.liked : entry.skipped).push({
+      id: p.id,
       name: p.name.split(' ')[0],
       avatar_url: p.avatar_url,
     });
   }
   return ratedBy;
-}
-
-export function RatedByLine({ ratedBy }: { ratedBy?: RatedBy }) {
-  if (!ratedBy) return null;
-  const liked = ratedBy.liked.length > 0;
-  const raters = liked ? ratedBy.liked : ratedBy.skipped;
-  if (!raters.length) return null;
-  const [first, ...others] = raters;
-  return (
-    <span
-      className={`flex min-w-0 items-center gap-2 text-sm ${liked ? 'text-green-700' : 'text-red-600'}`}
-    >
-      <span className="flex shrink-0 -space-x-1.5">
-        {raters
-          .slice(0, 3)
-          .map((r) =>
-            r.avatar_url ? (
-              <Image
-                key={r.name}
-                src={r.avatar_url}
-                alt=""
-                width={22}
-                height={22}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-[22px] w-[22px] rounded-full ring-2 ring-white"
-              />
-            ) : null,
-          )}
-      </span>
-      <span className="whitespace-nowrap">
-        {liked ? 'Liked' : 'Skipped'} by {first.name}
-        {others.length > 0 && ` +${others.length}`}
-      </span>
-    </span>
-  );
 }

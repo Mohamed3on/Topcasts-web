@@ -1,6 +1,7 @@
 import { MyReviewsProvider } from '@/app/auth/MyReviews';
 import { EpisodePagination } from '@/app/episodes/EpisodesPagination';
-import { getRatedBy, RatedByLine } from '@/app/episodes/RatedBy';
+import { getRatedBy } from '@/app/episodes/RatedBy';
+import { RatedByLine } from '@/app/episodes/RatedByLine';
 import RatingButtons from '@/app/episodes/RatingButtons';
 import { formatDate } from '@/lib/utils';
 import { createClient } from '@/utils/supabase/ssr';
@@ -28,19 +29,6 @@ async function getEpisodes(podcastId: number, page: number) {
 
   const ratedBy = await getRatedBy(data.map((e) => e.id!));
   return { episodes: data, ratedBy, hasNextPage: data.length === PAGE_SIZE };
-}
-
-/** The ids getEpisodes lists on this page, in the same ranking. */
-export async function getPageEpisodeIds(podcastId: number, page: number) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from('episode_with_rating_data')
-    .select('id')
-    .eq('podcast_id', podcastId)
-    .order('popularity_score', { ascending: false })
-    .order('date_published', { ascending: false })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  return (data ?? []).map((e) => e.id!);
 }
 
 const formatDuration = (ms: number | null) => {

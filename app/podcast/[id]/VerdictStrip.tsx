@@ -3,7 +3,7 @@
 import { cn, formatDate } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export type Verdict = 'liked' | 'skipped' | 'unrated';
 type StripEpisode = {
@@ -34,18 +34,17 @@ const href = (e: StripEpisode) => `/episode/${e.id}/${e.slug ?? ''}`;
  */
 export default function VerdictStrip({
   episodes,
-  onPage,
+  mine,
 }: {
   episodes: StripEpisode[];
-  /** Episodes listed on the current page of the ranked list. */
-  onPage: number[];
+  /** Your own counts, passed only when they differ from the verdicts. */
+  mine?: { liked: number; skipped: number };
 }) {
   const router = useRouter();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const active = activeIndex === null ? null : episodes[activeIndex];
   const liked = episodes.filter((e) => e.verdict === 'liked').length;
   const skipped = episodes.filter((e) => e.verdict === 'skipped').length;
-  const listed = useMemo(() => new Set(onPage), [onPage]);
   const firstYear = episodes.find((e) => e.date)?.date?.slice(0, 4);
   const lastYear = episodes.findLast((e) => e.date)?.date?.slice(0, 4);
 
@@ -108,55 +107,54 @@ export default function VerdictStrip({
 
   return (
     <div onMouseLeave={() => setActiveIndex(null)}>
-      <div
-        role="group"
-        tabIndex={0}
-        aria-label={`Verdicts on ${episodes.length} episodes, oldest first. Use the arrow keys to go through them.`}
-        aria-describedby="verdict-caption"
-        onKeyDown={onKeyDown}
-        onFocus={(e) => {
-          if (e.currentTarget.matches(':focus-visible'))
-            setActiveIndex((i) => i ?? episodes.length - 1);
-        }}
-        onBlur={(e) => {
-          // Keep the caption while its link is being tapped.
-          if (
-            !document
-              .getElementById('verdict-caption')
-              ?.contains(e.relatedTarget)
-          )
-            setActiveIndex(null);
-        }}
-        className="-m-1 flex flex-wrap items-end gap-[3px] rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {firstYear && <YearLabel year={firstYear} />}
-        {episodes.map((e, i) => (
-          <span
-            key={e.id}
-            aria-hidden
-            onMouseEnter={() => setActiveIndex(i)}
-            onClick={() =>
-              // Mouse: hover already named it, so go. Touch: the first tap names it.
-              activeIndex === i ? router.push(href(e)) : setActiveIndex(i)
-            }
-            className="flex cursor-pointer flex-col items-center gap-[3px]"
-          >
+      <div className="w-fit max-w-full">
+        <div
+          role="group"
+          tabIndex={0}
+          aria-label={`Verdicts on ${episodes.length} episodes, oldest first. Use the arrow keys to go through them.`}
+          aria-describedby="verdict-caption"
+          onKeyDown={onKeyDown}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(':focus-visible'))
+              setActiveIndex((i) => i ?? episodes.length - 1);
+          }}
+          onBlur={(e) => {
+            // Keep the caption while its link is being tapped.
+            if (
+              !document
+                .getElementById('verdict-caption')
+                ?.contains(e.relatedTarget)
+            )
+              setActiveIndex(null);
+          }}
+          className="-m-1 flex flex-wrap items-end gap-[3px] rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {episodes.map((e, i) => (
             <span
+              key={e.id}
+              aria-hidden
+              onMouseEnter={() => setActiveIndex(i)}
+              onClick={() =>
+                // Mouse: hover already named it, so go. Touch: the first tap names it.
+                activeIndex === i ? router.push(href(e)) : setActiveIndex(i)
+              }
               className={cn(
-                'w-2 rounded-[2px] transition-opacity duration-150 ease-out',
+                'w-2 cursor-pointer rounded-[2px] transition-opacity duration-150 ease-out',
                 tick[e.verdict],
                 active && activeIndex !== i && 'opacity-40',
               )}
             />
-            <span
-              className={cn(
-                'h-1 w-1 rounded-full',
-                listed.has(e.id) ? 'bg-slate-500' : 'bg-transparent',
-              )}
-            />
-          </span>
-        ))}
-        {lastYear && <YearLabel year={lastYear} />}
+          ))}
+        </div>
+        {firstYear && (
+          <div
+            aria-hidden
+            className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground"
+          >
+            <span>{firstYear}</span>
+            {lastYear !== firstYear && <span>{lastYear}</span>}
+          </div>
+        )}
       </div>
       <p
         id="verdict-caption"
@@ -198,24 +196,14 @@ export default function VerdictStrip({
               {' '}
               · {episodes.length} episodes on Topcasts
             </span>
-            {listed.size > 0 && (
-              <span className="hidden text-muted-foreground sm:inline">
-                {' · '}
-                <span className="mb-0.5 mr-1.5 inline-block h-1 w-1 rounded-full bg-slate-500 align-middle" />
-                listed below
+            {mine && (
+              <span className="text-muted-foreground">
+                {' · '}You: {mine.liked} liked, {mine.skipped} skipped
               </span>
             )}
           </>
         )}
       </p>
     </div>
-  );
-}
-
-function YearLabel({ year }: { year: string }) {
-  return (
-    <span className="flex items-center self-stretch px-1 pb-[7px] text-xs tabular-nums text-muted-foreground">
-      {year}
-    </span>
   );
 }

@@ -1,6 +1,6 @@
-import YouAndPodcast from '@/app/components/YouAndPodcast';
 import PodcastEpisodes from '@/app/podcast/[id]/PodcastEpisodes';
 import PodcastVerdicts from '@/app/podcast/[id]/PodcastVerdicts';
+import YourRank from '@/app/podcast/[id]/YourRank';
 import AppleIcon from '@/components/AppleIcon';
 import { SpotifyIcon } from '@/components/SpotifyIcon';
 import { Button } from '@/components/ui/button';
@@ -103,11 +103,18 @@ export default async function PodcastPage({
           <h1 className="text-balance text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
             {podcast.name}
           </h1>
-          {podcast.artist_name && (
-            <p className="mt-1 text-muted-foreground sm:mt-2 sm:text-lg">
-              {podcast.artist_name}
-            </p>
-          )}
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:mt-2">
+            {podcast.artist_name && (
+              <p className="text-muted-foreground sm:text-lg">
+                {podcast.artist_name}
+              </p>
+            )}
+            {user && (
+              <Suspense>
+                <YourRank podcastId={podcast.id} />
+              </Suspense>
+            )}
+          </div>
           <div className="mt-4 hidden flex-wrap items-center gap-2 sm:flex">
             <Genres genres={genres} />
             <Players players={players} className="ml-auto" />
@@ -121,13 +128,8 @@ export default async function PodcastPage({
 
       <section aria-label="Ratings" className="mt-8">
         <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-          <PodcastVerdicts podcastId={podcast.id} page={pageNumber} />
+          <PodcastVerdicts podcastId={podcast.id} />
         </Suspense>
-        {user && (
-          <Suspense>
-            <YouAndPodcast podcastId={podcast.id} />
-          </Suspense>
-        )}
       </section>
 
       <section className="mt-10">

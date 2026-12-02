@@ -1,4 +1,5 @@
-import { RatedBy, RatedByLine } from '@/app/episodes/RatedBy';
+import type { RatedBy } from '@/app/episodes/RatedBy';
+import { RatedByLine } from '@/app/episodes/RatedByLine';
 import RatingButtons from '@/app/episodes/RatingButtons';
 import { Twitter } from 'lucide-react';
 import Image from 'next/image';
