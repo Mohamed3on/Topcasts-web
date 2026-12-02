@@ -67,3 +67,6 @@ scripts/run-idealista.sh
 # episode identity backfill: caches, plans and backups of production rows
 data/backfill/
 data/backups/
+
+# Supabase CLI link state (supabase link)
+supabase/.temp
