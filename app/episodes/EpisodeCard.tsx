@@ -1,8 +1,7 @@
+import { RatedBy, RatedByLine } from '@/app/episodes/RatedBy';
 import RatingButtons from '@/app/episodes/RatingButtons';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Twitter } from 'lucide-react';
 import Image from 'next/image';
-
 import Link from 'next/link';
 
 export type EpisodeForCard = {
@@ -20,60 +19,69 @@ export type EpisodeForCard = {
 };
 
 const stripHtml = (html: string) =>
-  html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-export const EpisodeCardDescription = ({
+export const EpisodeCard = ({
   episode,
+  ratedBy,
 }: {
   episode: EpisodeForCard;
+  ratedBy?: RatedBy;
 }) => {
-  if (!episode.description) return null;
   return (
-    <div className="prose mt-3 line-clamp-1 text-sm text-gray-500 sm:line-clamp-2">
-      <span>{stripHtml(episode.description)}</span>
-    </div>
-  );
-};
-export const EpisodeCard = ({ episode }: { episode: EpisodeForCard }) => {
-  return (
-    <Card className="overflow-hidden rounded-lg shadow-sm transition duration-100 ease-in-out hover:shadow-lg">
-      <Link className="h-full" href={`/episode/${episode.id}/${episode.slug}`}>
-        <div className="overflow-hidden rounded-lg">
+    <article className="group relative flex flex-col rounded-xl border border-slate-200 bg-card p-4 transition-[border-color,box-shadow] duration-150 ease-out hover:border-slate-300 hover:shadow-[0_2px_8px_rgb(15_23_42/0.06)]">
+      <div className="flex gap-4">
+        {episode.image_url ? (
           <Image
-            width={224}
-            height={224}
+            width={80}
+            height={80}
             loading="lazy"
-            alt={episode.episode_name || ''}
-            className="h-56 w-full object-cover"
-            src={episode.image_url || ''}
+            alt=""
+            className="h-20 w-20 shrink-0 rounded-lg object-cover"
+            src={episode.image_url}
           />
+        ) : (
+          <div className="h-20 w-20 shrink-0 rounded-lg bg-muted" />
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm text-muted-foreground">
+            {episode.podcast_name}
+          </p>
+          <h3 className="mt-0.5 line-clamp-3 text-pretty font-semibold leading-snug">
+            <Link
+              href={`/episode/${episode.id}/${episode.slug ?? ''}`}
+              className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {episode.episode_name}
+            </Link>
+          </h3>
         </div>
-        <CardContent className="pt-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="line-clamp-2 text-lg font-medium text-secondary-foreground/90 hover:h-auto sm:line-clamp-4">
-                {episode.episode_name}
-              </h3>
-              <p className="mt-1 text-sm font-semibold text-gray-500">
-                {episode.podcast_name}
-              </p>
-            </div>
-            <RatingButtons episode={episode} />
-          </div>
-          {<EpisodeCardDescription episode={episode} />}
-        </CardContent>
-        <CardFooter className="justify-between">
-          {episode.twitter_shares > 0 && (
-            <div className="flex items-center gap-1 text-blue-400">
-              <Twitter className="h-4 w-4" />
-              <span>
-                {' '}
-                Recommended by {episode.twitter_shares} Twitter users{' '}
-              </span>
-            </div>
-          )}
-        </CardFooter>
-      </Link>
-    </Card>
+      </div>
+      {episode.description && (
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+          {stripHtml(episode.description)}
+        </p>
+      )}
+      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-4">
+        <div className="relative z-10 shrink-0">
+          <RatingButtons episode={episode} />
+        </div>
+        <RatedByLine ratedBy={ratedBy} />
+        {episode.twitter_shares > 0 && (
+          <span
+            className="ml-auto inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground"
+            title={`Recommended in ${episode.twitter_shares} tweets`}
+          >
+            <Twitter className="h-3.5 w-3.5" aria-hidden />
+            {episode.twitter_shares}
+            <span className="sr-only">tweets</span>
+          </span>
+        )}
+      </div>
+    </article>
   );
 };

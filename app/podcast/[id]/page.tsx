@@ -1,19 +1,20 @@
-import { PlayerIcon } from '@/app/PlayerIcon';
+import YouAndPodcast from '@/app/components/YouAndPodcast';
 import PodcastEpisodes from '@/app/podcast/[id]/PodcastEpisodes';
+import PodcastVerdicts from '@/app/podcast/[id]/PodcastVerdicts';
 import AppleIcon from '@/components/AppleIcon';
 import { SpotifyIcon } from '@/components/SpotifyIcon';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { createClient } from '@/utils/supabase/ssr';
-import Image from 'next/image';
-import { Suspense } from 'react';
-import YouAndPodcast from '@/app/components/YouAndPodcast';
-import Link from 'next/link';
-import { Metadata } from 'next';
 import {
   getCachedPodcastDetails,
   getCachedPodcastMetadata,
 } from '@/utils/supabase/server-cache';
+import { createClient } from '@/utils/supabase/ssr';
+import { Play } from 'lucide-react';
+import { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Suspense } from 'react';
 
 export async function generateMetadata({
   params,
@@ -24,7 +25,9 @@ export async function generateMetadata({
   const data = await getCachedPodcastMetadata(id);
 
   return {
-    title: `${data?.name} by ${data?.artist_name}`,
+    title: data?.artist_name
+      ? `${data.name} by ${data.artist_name}`
+      : data?.name,
     openGraph: {
       images: [data?.image_url || ''],
     },
@@ -53,78 +56,135 @@ export default async function PodcastPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col gap-4 md:flex-row md:gap-8">
-        <div className="flex flex-col items-center md:w-1/3">
-          <Image
-            width={224}
-            height={224}
-            src={podcast.image_url || ''}
-            alt={podcast.name}
-            objectFit="cover"
-            className="mb-4 rounded-lg shadow-lg"
-          />
-        </div>
+  const players = [
+    podcast.itunes_id && {
+      name: 'Apple Podcasts',
+      url: `https://podcasts.apple.com/podcast/id${podcast.itunes_id}`,
+      icon: <AppleIcon className="h-5 w-5" />,
+    },
+    podcast.spotify_id && {
+      name: 'Spotify',
+      url: `https://open.spotify.com/show/${podcast.spotify_id}`,
+      icon: <SpotifyIcon className="h-5 w-5" />,
+    },
+    podcast.castro_id && {
+      name: 'Castro',
+      url: `https://castro.fm/podcast/${podcast.castro_id}`,
+      icon: (
+        <Image
+          src="/castro.jpg"
+          width={20}
+          height={20}
+          className="rounded"
+          alt=""
+        />
+      ),
+    },
+  ].filter((p) => !!p);
+  const genres = (podcast.genres ?? []).filter((g) => g !== 'Podcasts');
+  const pageNumber = Number(page) || 1;
 
-        <div className="flex w-full flex-col items-center gap-4 text-center md:w-2/3 md:items-start md:text-left">
-          <div className="flex flex-col items-center gap-2 md:items-start">
-            <h1 className="text-3xl font-bold">{podcast.name}</h1>
-            <p className="text-gray-600">{podcast.artist_name}</p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2 md:justify-start">
-            {podcast.genres &&
-              podcast.genres.map((genre, index) => (
-                <Link
-                  key={index}
-                  href={`/genre/${genre}`}
-                  className="rounded-full bg-gray-200 px-3 py-1 text-sm font-semibold text-gray-700"
-                >
-                  {genre}
-                </Link>
-              ))}
-          </div>
-          <div className="flex w-full flex-col md:flex-row md:justify-between">
-            <div className="flex flex-col items-center gap-2 md:w-1/2 md:items-start">
-              <h2 className="text-xl font-semibold">Listen on:</h2>
-              <div className="flex w-full flex-wrap justify-center gap-2 md:justify-start">
-                {podcast.itunes_id && (
-                  <PlayerIcon
-                    url={`https://podcasts.apple.com/podcast/id${podcast.itunes_id}`}
-                  >
-                    <AppleIcon />
-                  </PlayerIcon>
-                )}
-                {podcast.spotify_id && (
-                  <PlayerIcon
-                    url={`https://open.spotify.com/show/${podcast.spotify_id}`}
-                  >
-                    <SpotifyIcon />
-                  </PlayerIcon>
-                )}
-              </div>
-            </div>
+  return (
+    <div className="mx-auto max-w-5xl px-4 pb-16">
+      <header className="flex items-start gap-4 sm:items-end sm:gap-8">
+        {podcast.image_url ? (
+          <Image
+            width={176}
+            height={176}
+            src={podcast.image_url}
+            alt=""
+            priority
+            className="h-24 w-24 shrink-0 rounded-xl object-cover shadow-[0_1px_3px_rgb(15_23_42/0.12)] sm:h-44 sm:w-44"
+          />
+        ) : (
+          <div className="h-24 w-24 shrink-0 rounded-xl bg-muted sm:h-44 sm:w-44" />
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-balance text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
+            {podcast.name}
+          </h1>
+          {podcast.artist_name && (
+            <p className="mt-1 text-muted-foreground sm:mt-2 sm:text-lg">
+              {podcast.artist_name}
+            </p>
+          )}
+          <div className="mt-4 hidden flex-wrap items-center gap-2 sm:flex">
+            <Genres genres={genres} />
+            <Players players={players} className="ml-auto" />
           </div>
         </div>
-        {user && (
-          <div>
-            <Suspense
-              fallback={<Skeleton className="h-24 w-full animate-pulse" />}
-            >
-              <YouAndPodcast
-                userId={user.id}
-                podcastId={podcast.id}
-                podcastName={podcast.name}
-              />
-            </Suspense>
-          </div>
-        )}
+      </header>
+      <div className="mt-4 flex flex-wrap gap-2 sm:hidden">
+        <Genres genres={genres} />
+        <Players players={players} className="w-full" />
       </div>
 
-      <Separator className="my-4 w-full" />
-      <Suspense fallback={<Skeleton className="h-48 w-full animate-pulse" />}>
-        <PodcastEpisodes podcastId={podcast.id} page={Number(page) || 1} />
-      </Suspense>
+      <section aria-label="Ratings" className="mt-8">
+        <Suspense fallback={<Skeleton className="h-16 w-full" />}>
+          <PodcastVerdicts podcastId={podcast.id} />
+        </Suspense>
+        {user && (
+          <Suspense>
+            <YouAndPodcast userId={user.id} podcastId={podcast.id} />
+          </Suspense>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold tracking-tight">Top episodes</h2>
+        <Suspense
+          key={pageNumber}
+          fallback={<Skeleton className="mt-4 h-96 w-full" />}
+        >
+          <PodcastEpisodes podcastId={podcast.id} page={pageNumber} />
+        </Suspense>
+      </section>
+    </div>
+  );
+}
+
+function Genres({ genres }: { genres: string[] }) {
+  return genres.map((genre) => (
+    <Link
+      key={genre}
+      href={`/genre/${encodeURIComponent(genre)}`}
+      className="rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {genre}
+    </Link>
+  ));
+}
+
+function Players({
+  players,
+  className,
+}: {
+  players: { name: string; url: string; icon: React.ReactNode }[];
+  className?: string;
+}) {
+  if (!players.length) return null;
+  const [primary, ...rest] = players;
+  return (
+    <div className={`flex flex-wrap gap-2 ${className ?? ''}`}>
+      <Button asChild className="gap-2">
+        <a href={primary.url} target="_blank" rel="noopener noreferrer">
+          <Play className="h-4 w-4 fill-current" aria-hidden />
+          Listen on {primary.name}
+        </a>
+      </Button>
+      {rest.map((p) => (
+        <Button asChild variant="outline" className="gap-2" key={p.name}>
+          <a
+            href={p.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Listen on ${p.name}`}
+          >
+            {p.icon}
+            {p.name}
+          </a>
+        </Button>
+      ))}
     </div>
   );
 }

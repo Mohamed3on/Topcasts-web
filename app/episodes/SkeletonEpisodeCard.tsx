@@ -1,33 +1,22 @@
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const SkeletonEpisodeCard = () => {
   return (
-    <Card className="w-[450px] max-w-full overflow-hidden rounded-lg shadow-sm">
-      <div className="h-full">
-        <div className="overflow-hidden rounded-lg">
-          <Skeleton className="h-56 w-full object-cover" />
+    <div className="flex flex-col rounded-xl border border-slate-200 p-4">
+      <div className="flex gap-4">
+        <Skeleton className="h-20 w-20 shrink-0 rounded-lg" />
+        <div className="flex-1">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="mt-2 h-5 w-full" />
+          <Skeleton className="mt-1.5 h-5 w-2/3" />
         </div>
-        <CardContent className="pt-4">
-          <div className="flex items-center justify-between gap-1">
-            <div>
-              <Skeleton className="mb-2 h-6 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
-            <div className="flex space-x-2">
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <Skeleton className="h-8 w-8 rounded-full" />
-            </div>
-          </div>
-          <div className="prose mt-3">
-            <Skeleton className="mb-2 h-4 w-full" />
-            <Skeleton className="h-4 w-3/4" />
-          </div>
-        </CardContent>
-        <CardFooter className="justify-between">
-          <Skeleton className="h-6 w-full" />
-        </CardFooter>
       </div>
-    </Card>
+      <Skeleton className="mt-4 h-4 w-full" />
+      <Skeleton className="mt-1.5 h-4 w-4/5" />
+      <div className="mt-5 flex gap-1.5">
+        <Skeleton className="h-8 w-14 rounded-full" />
+        <Skeleton className="h-8 w-14 rounded-full" />
+      </div>
+    </div>
   );
 };

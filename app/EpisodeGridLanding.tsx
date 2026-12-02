@@ -1,5 +1,6 @@
 import { MyReviewsProvider } from '@/app/auth/MyReviews';
 import { EpisodeCard, EpisodeForCard } from '@/app/episodes/EpisodeCard';
+import { getRatedBy } from '@/app/episodes/RatedBy';
 import { Button } from '@/components/ui/button';
 import { getCachedPopularEpisodes } from '@/utils/supabase/server-cache';
 import { getMyReviews } from '@/utils/supabase/session';
@@ -14,7 +15,10 @@ export const EpisodeGridLanding = async ({
 }) => {
   const episodes = await getCachedPopularEpisodes();
   const episodeIds = episodes?.map(({ id }) => id!) ?? [];
-  const myReviews = personalized ? await getMyReviews(episodeIds) : undefined;
+  const [myReviews, ratedBy] = await Promise.all([
+    personalized ? getMyReviews(episodeIds) : undefined,
+    getRatedBy(episodeIds),
+  ]);
 
   return (
     <Fragment>
@@ -22,6 +26,7 @@ export const EpisodeGridLanding = async ({
         {episodes?.map((episode) => (
           <EpisodeCard
             episode={episode as EpisodeForCard}
+            ratedBy={ratedBy[episode.id!]}
             key={episode.id}
           ></EpisodeCard>
         ))}

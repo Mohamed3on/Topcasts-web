@@ -1,17 +1,13 @@
 import { getCachedUserPodcastReviews } from '@/utils/supabase/server-cache';
-import { ThumbsDown, ThumbsUp } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface YouAndPodcastProps {
   userId: string;
   podcastId: number;
-  podcastName: string;
 }
 
 export default async function YouAndPodcast({
   userId,
   podcastId,
-  podcastName,
 }: YouAndPodcastProps) {
   const data = await getCachedUserPodcastReviews(userId, podcastId);
 
@@ -20,35 +16,13 @@ export default async function YouAndPodcast({
   }
 
   const { likes_count, dislikes_count } = data[0];
-  const totalReviews = likes_count + dislikes_count;
-  const likePercentage =
-    totalReviews > 0 ? Math.round((likes_count / totalReviews) * 100) : 0;
+  if (likes_count + dislikes_count === 0) return null;
 
   return (
-    <Card className="w-full md:w-fit">
-      <CardHeader>
-        <CardTitle className="text-lg font-semibold">
-          You and {podcastName}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col items-center">
-          <div className="mb-2 flex w-full justify-around">
-            <div className="flex items-center text-green-500">
-              <ThumbsUp className="mr-1 h-4 w-4" />
-              <span className="text-sm">{likes_count}</span>
-            </div>
-            <div className="flex items-center text-red-500">
-              <ThumbsDown className="mr-1 h-4 w-4" />
-              <span className="text-sm">{dislikes_count}</span>
-            </div>
-          </div>
-          <p className="mt-2 text-center text-xs text-gray-500">
-            You&apos;ve liked {likePercentage}% of the episodes you&apos;ve
-            reviewed!
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <p className="mt-1 text-sm text-muted-foreground">
+      You&apos;ve rated {likes_count + dislikes_count}:{' '}
+      <span className="text-green-700">{likes_count} liked</span>,{' '}
+      <span className="text-red-600">{dislikes_count} skipped</span>.
+    </p>
   );
 }

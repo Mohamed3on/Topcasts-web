@@ -66,7 +66,7 @@ export function HomePage({ personalized }: { personalized?: boolean }) {
       </div>
       <div className="flex w-screen flex-col items-center gap-4 rounded-lg border-y border-gray-200 p-4">
         <h2 className="text-2xl font-semibold">Popular Episodes</h2>
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid w-full max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Suspense
             fallback={[1, 2, 3, 4, 5].map((i) => (
               <SkeletonEpisodeCard key={i}></SkeletonEpisodeCard>
