@@ -125,7 +125,7 @@ export default async function PodcastPage({
         </Suspense>
         {user && (
           <Suspense>
-            <YouAndPodcast userId={user.id} podcastId={podcast.id} />
+            <YouAndPodcast podcastId={podcast.id} />
           </Suspense>
         )}
       </section>

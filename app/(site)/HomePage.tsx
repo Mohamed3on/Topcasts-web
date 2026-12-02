@@ -21,13 +21,17 @@ export function HomePage({ personalized }: { personalized?: boolean }) {
         <p className="mt-4 text-lg text-muted-foreground">
           Track, share, and find your favourite podcast episodes
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <AddEpisodeButton variant="default">
+        <div className="mt-8 grid w-full max-w-xs gap-3 sm:flex sm:w-auto sm:max-w-none">
+          <AddEpisodeButton variant="default" className="justify-center">
             <span>Save your favourite episode</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </AddEpisodeButton>
           <Button asChild variant="secondary">
-            <Link href="/episodes" prefetch={false} className="gap-1">
+            <Link
+              href="/episodes"
+              prefetch={false}
+              className="justify-center gap-1"
+            >
               Explore top episodes
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>

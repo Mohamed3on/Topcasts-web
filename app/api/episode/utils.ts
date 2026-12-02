@@ -271,7 +271,7 @@ async function fetchAppleEpisodeLookup(
 } | null> {
   try {
     const response = await fetch(
-      `https://itunes.apple.com/lookup?id=${podcastId}&media=podcast&entity=podcastEpisode&limit=200&country=${storefront}`,
+      `https://itunes.apple.com/lookup?id=${podcastId}&media=podcast&entity=podcastEpisode&limit=200&country=${storefront}&lang=en_us`,
     );
     if (!response.ok) {
       // Apple 403s this API from some datacenter IPs (e.g. Cloudflare Workers)
