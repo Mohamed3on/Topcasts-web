@@ -428,6 +428,22 @@ async function fetchFeedEpisode(
   }
 }
 
+async function fetchFeedAuthor(feedUrl: string): Promise<string | undefined> {
+  try {
+    const response = await fetch(feedUrl, {
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) return undefined;
+    const $ = load(await response.text(), { xmlMode: true });
+    return (
+      $('channel').first().children('itunes\\:author').text().trim() ||
+      undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 function plainTextToHtml(text: string): string {
   const escaped = text
     .replace(/&/g, '&amp;')
@@ -642,6 +658,8 @@ export async function scrapeCastroEpisodeDetails(url: string) {
       podcast_genres = metadata.genres ?? podcast_genres;
     }
   }
+  // The iTunes lookup 403s from Workers; the feed names the author too.
+  if (!artist_name && rss_feed) artist_name = await fetchFeedAuthor(rss_feed);
 
   const imageValidation = image_url
     ? await validateImageUrl(image_url)

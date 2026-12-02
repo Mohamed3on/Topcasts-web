@@ -1,161 +1,187 @@
 'use client';
 
-import { Input } from '@/components/ui/input';
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { DialogTitle } from '@/components/ui/dialog';
 import { SearchIcon } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-type Result = {
+type Episode = {
   id: number;
   episode_name: string;
   podcast_name: string;
   image_url: string | null;
   slug: string;
 };
+type Podcast = {
+  id: number;
+  name: string;
+  artist_name: string | null;
+  image_url: string | null;
+};
+
+function Thumb({ src }: { src: string | null }) {
+  return src ? (
+    <Image
+      src={src}
+      alt=""
+      width={32}
+      height={32}
+      className="h-8 w-8 shrink-0 rounded"
+    />
+  ) : (
+    <div className="h-8 w-8 shrink-0 rounded bg-muted" />
+  );
+}
 
 export default function SearchBar() {
   const router = useRouter();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Result[]>([]);
   const [open, setOpen] = useState(false);
-  const [highlighted, setHighlighted] = useState(-1);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const [query, setQuery] = useState('');
+  const [data, setData] = useState<{
+    q: string;
+    episodes: Episode[];
+    podcasts: Podcast[];
+  }>({ q: '', episodes: [], podcasts: [] });
 
-  const fetchResults = useCallback(async (q: string) => {
-    abortRef.current?.abort();
-    if (q.length < 2) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      const res = await fetch(
-        `/api/search/autocomplete?q=${encodeURIComponent(q)}`,
-        { signal: controller.signal },
-      );
-      const data = await res.json();
-      setResults(data.results ?? []);
-      setOpen((data.results ?? []).length > 0);
-      setHighlighted(-1);
-    } catch {
-      // aborted or network error — ignore
-    }
-  }, []);
-
-  // Debounce
   useEffect(() => {
-    const timer = setTimeout(() => fetchResults(query), 250);
-    return () => clearTimeout(timer);
-  }, [query, fetchResults]);
-
-  // Close on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((o) => !o);
+      }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const navigate = (result: Result) => {
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/search/autocomplete?q=${encodeURIComponent(q)}`,
+          { signal: controller.signal },
+        );
+        const json = await res.json();
+        setData({
+          q,
+          episodes: json.results ?? [],
+          podcasts: json.podcasts ?? [],
+        });
+      } catch {
+        // aborted or network error — ignore
+      }
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const go = (href: string) => {
     setOpen(false);
     setQuery('');
-    router.push(`/episode/${result.id}/${result.slug}`);
+    router.push(href);
   };
 
-  const submitSearch = () => {
-    setOpen(false);
-    if (query.trim()) router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!open) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        submitSearch();
-      }
-      return;
-    }
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setHighlighted((h) => (h < results.length - 1 ? h + 1 : 0));
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        setHighlighted((h) => (h > 0 ? h - 1 : results.length - 1));
-        break;
-      case 'Enter':
-        e.preventDefault();
-        if (highlighted >= 0) navigate(results[highlighted]);
-        else submitSearch();
-        break;
-      case 'Escape':
-        setOpen(false);
-        break;
-    }
-  };
+  const q = query.trim();
+  // Keep the last results on screen while the next query loads.
+  const episodes = q.length >= 2 ? data.episodes : [];
+  const podcasts = q.length >= 2 ? data.podcasts : [];
+  const loading = data.q !== q;
 
   return (
-    <div ref={containerRef} className="relative w-44 shrink-0 xl:w-96">
-      <div className="relative">
-        <Input
-          type="text"
-          className="w-full pr-9"
-          placeholder="Search episodes"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => results.length > 0 && setOpen(true)}
-          onKeyDown={onKeyDown}
-        />
-        <button
-          type="button"
-          onClick={submitSearch}
-          className="absolute right-3 top-1/2 -translate-y-1/2 transform"
-        >
-          <SearchIcon className="text-muted-foreground" size={18} />
-        </button>
-      </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Search podcasts and episodes"
+        className="flex h-10 shrink-0 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-56 xl:w-80"
+      >
+        <SearchIcon size={16} />
+        <span className="hidden md:inline">Search podcasts & episodes</span>
+        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-xs md:inline">
+          ⌘K
+        </kbd>
+      </button>
 
-      {open && (
-        <ul className="absolute left-0 top-full z-50 mt-1 w-72 animate-fade-in-up overflow-hidden rounded-md border bg-popover shadow-lg xl:w-96">
-          {results.map((r, i) => (
-            <li
-              key={r.id}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-accent ${
-                i === highlighted ? 'bg-accent' : ''
-              }`}
-              onMouseEnter={() => setHighlighted(i)}
-              onMouseDown={(e) => {
-                e.preventDefault(); // keep focus on input
-                navigate(r);
-              }}
-            >
-              {r.image_url ? (
-                <Image
-                  src={r.image_url}
-                  alt=""
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 shrink-0 rounded"
-                />
-              ) : (
-                <div className="h-8 w-8 shrink-0 rounded bg-muted" />
-              )}
-              <div className="min-w-0">
-                <p className="truncate font-medium">{r.episode_name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {r.podcast_name}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <CommandInput
+          placeholder="Search podcasts & episodes…"
+          value={query}
+          onValueChange={setQuery}
+        />
+        <CommandList className="max-h-[min(60vh,420px)] [scrollbar-color:hsl(var(--primary)/0.4)_transparent] [scrollbar-width:thin]">
+          {q.length >= 2 && !loading && (
+            <CommandEmpty>No results for “{q}”.</CommandEmpty>
+          )}
+          {podcasts.length > 0 && (
+            <CommandGroup heading="Podcasts">
+              {podcasts.map((p) => (
+                <CommandItem
+                  key={p.id}
+                  value={`podcast-${p.id}`}
+                  onSelect={() => go(`/podcast/${p.id}`)}
+                  className="gap-3"
+                >
+                  <Thumb src={p.image_url} />
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{p.name}</p>
+                    {p.artist_name && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {p.artist_name}
+                      </p>
+                    )}
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {episodes.length > 0 && (
+            <CommandGroup heading="Episodes">
+              {episodes.map((e) => (
+                <CommandItem
+                  key={e.id}
+                  value={`episode-${e.id}`}
+                  onSelect={() => go(`/episode/${e.id}/${e.slug}`)}
+                  className="gap-3"
+                >
+                  <Thumb src={e.image_url} />
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{e.episode_name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {e.podcast_name}
+                    </p>
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {q && (podcasts.length > 0 || episodes.length > 0) && (
+            <CommandGroup>
+              <CommandItem
+                value="search-all"
+                onSelect={() => go(`/search?q=${encodeURIComponent(q)}`)}
+              >
+                <SearchIcon />
+                Search all episodes for “{q}”
+              </CommandItem>
+            </CommandGroup>
+          )}
+        </CommandList>
+      </CommandDialog>
+    </>
   );
 }
