@@ -26,19 +26,19 @@ export default async function PodcastVerdicts({
     verdict: (e.likes! > e.dislikes!
       ? 'liked'
       : e.dislikes! > e.likes!
-        ? 'skipped'
+        ? 'disliked'
         : 'unrated') as Verdict,
   }));
   if (!episodes.length) return null;
 
   // Usually you are the only rater, so your counts are the verdicts.
   const liked = episodes.filter((e) => e.verdict === 'liked').length;
-  const skipped = episodes.filter((e) => e.verdict === 'skipped').length;
+  const disliked = episodes.filter((e) => e.verdict === 'disliked').length;
   const mine =
     summary &&
     summary.likes_count + summary.dislikes_count > 0 &&
-    (summary.likes_count !== liked || summary.dislikes_count !== skipped)
-      ? { liked: summary.likes_count, skipped: summary.dislikes_count }
+    (summary.likes_count !== liked || summary.dislikes_count !== disliked)
+      ? { liked: summary.likes_count, disliked: summary.dislikes_count }
       : undefined;
 
   return <VerdictStrip episodes={episodes} mine={mine} />;

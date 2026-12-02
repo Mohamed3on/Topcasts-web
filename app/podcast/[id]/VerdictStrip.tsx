@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export type Verdict = 'liked' | 'skipped' | 'unrated';
+export type Verdict = 'liked' | 'disliked' | 'unrated';
 type StripEpisode = {
   id: number;
   slug: string | null;
@@ -17,12 +17,12 @@ type StripEpisode = {
 // Height carries the verdict as well as hue, so it reads without colour.
 const tick: Record<Verdict, string> = {
   liked: 'h-4 bg-green-600 sm:h-7',
-  skipped: 'h-2.5 bg-red-500 sm:h-4',
+  disliked: 'h-2.5 bg-red-500 sm:h-4',
   unrated: 'h-1 bg-slate-300 sm:h-1.5',
 };
 const word: Record<Verdict, string> = {
   liked: 'Liked',
-  skipped: 'Disliked',
+  disliked: 'Disliked',
   unrated: 'Not rated yet',
 };
 const href = (e: StripEpisode) => `/episode/${e.id}/${e.slug ?? ''}`;
@@ -38,13 +38,13 @@ export default function VerdictStrip({
 }: {
   episodes: StripEpisode[];
   /** Your own counts, passed only when they differ from the verdicts. */
-  mine?: { liked: number; skipped: number };
+  mine?: { liked: number; disliked: number };
 }) {
   const router = useRouter();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const active = activeIndex === null ? null : episodes[activeIndex];
   const liked = episodes.filter((e) => e.verdict === 'liked').length;
-  const skipped = episodes.filter((e) => e.verdict === 'skipped').length;
+  const disliked = episodes.filter((e) => e.verdict === 'disliked').length;
   const firstYear = episodes.find((e) => e.date)?.date?.slice(0, 4);
   const lastYear = episodes.findLast((e) => e.date)?.date?.slice(0, 4);
 
@@ -172,7 +172,7 @@ export default function VerdictStrip({
               className={cn(
                 'font-semibold',
                 active.verdict === 'liked' && 'text-green-700',
-                active.verdict === 'skipped' && 'text-red-600',
+                active.verdict === 'disliked' && 'text-red-600',
                 active.verdict === 'unrated' && 'text-muted-foreground',
               )}
             >
@@ -195,7 +195,7 @@ export default function VerdictStrip({
             <span className="font-semibold text-green-700">{liked} liked</span>
             <span className="text-muted-foreground"> · </span>
             <span className="font-semibold text-red-600">
-              {skipped} disliked
+              {disliked} disliked
             </span>
             <span className="text-muted-foreground">
               {' '}
@@ -203,7 +203,7 @@ export default function VerdictStrip({
             </span>
             {mine && (
               <span className="text-muted-foreground">
-                {' · '}You: {mine.liked} liked, {mine.skipped} disliked
+                {' · '}You: {mine.liked} liked, {mine.disliked} disliked
               </span>
             )}
           </>

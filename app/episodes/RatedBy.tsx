@@ -1,7 +1,7 @@
 import { createServerClient } from '@/utils/supabase/server-cache';
 
 type Rater = { id: string; name: string; avatar_url: string | null };
-export type RatedBy = { liked: Rater[]; skipped: Rater[] };
+export type RatedBy = { liked: Rater[]; disliked: Rater[] };
 
 /**
  * Who rated each episode. A handful of people rate on Topcasts, so names say
@@ -28,8 +28,8 @@ export async function getRatedBy(
   for (const r of reviews ?? []) {
     const p = byId.get(r.user_id);
     if (!p?.name) continue;
-    const entry = (ratedBy[r.episode_id] ??= { liked: [], skipped: [] });
-    (r.review_type === 'like' ? entry.liked : entry.skipped).push({
+    const entry = (ratedBy[r.episode_id] ??= { liked: [], disliked: [] });
+    (r.review_type === 'like' ? entry.liked : entry.disliked).push({
       id: p.id,
       name: p.name.split(' ')[0],
       avatar_url: p.avatar_url,

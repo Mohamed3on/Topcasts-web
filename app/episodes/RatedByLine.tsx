@@ -14,7 +14,7 @@ export function RatedByLine({ ratedBy }: { ratedBy?: RatedBy }) {
   const others = (raters: RatedBy['liked']) =>
     raters.filter((r) => r.id !== user?.id);
   const liked = others(ratedBy.liked);
-  const raters = liked.length ? liked : others(ratedBy.skipped);
+  const raters = liked.length ? liked : others(ratedBy.disliked);
   if (!raters.length) return null;
   const [first, ...rest] = raters;
   return (
