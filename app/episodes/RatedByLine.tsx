@@ -40,7 +40,7 @@ export function RatedByLine({ ratedBy }: { ratedBy?: RatedBy }) {
           )}
       </span>
       <span className="whitespace-nowrap">
-        {liked.length ? 'Liked' : 'Skipped'} by {first.name}
+        {liked.length ? 'Liked' : 'Disliked'} by {first.name}
         {rest.length > 0 && ` +${rest.length}`}
       </span>
     </span>

@@ -22,7 +22,7 @@ const tick: Record<Verdict, string> = {
 };
 const word: Record<Verdict, string> = {
   liked: 'Liked',
-  skipped: 'Skipped',
+  skipped: 'Disliked',
   unrated: 'Not rated yet',
 };
 const href = (e: StripEpisode) => `/episode/${e.id}/${e.slug ?? ''}`;
@@ -195,7 +195,7 @@ export default function VerdictStrip({
             <span className="font-semibold text-green-700">{liked} liked</span>
             <span className="text-muted-foreground"> · </span>
             <span className="font-semibold text-red-600">
-              {skipped} skipped
+              {skipped} disliked
             </span>
             <span className="text-muted-foreground">
               {' '}
@@ -203,7 +203,7 @@ export default function VerdictStrip({
             </span>
             {mine && (
               <span className="text-muted-foreground">
-                {' · '}You: {mine.liked} liked, {mine.skipped} skipped
+                {' · '}You: {mine.liked} liked, {mine.skipped} disliked
               </span>
             )}
           </>
