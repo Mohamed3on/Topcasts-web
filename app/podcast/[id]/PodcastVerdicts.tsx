@@ -13,7 +13,8 @@ export default async function PodcastVerdicts({
       .from('episode_with_rating_data')
       .select('id, slug, episode_name, date_published, likes, dislikes')
       .eq('podcast_id', podcastId)
-      .order('date_published', { ascending: true }),
+      // Undated rows all come from the early ingest: oldest, not newest.
+      .order('date_published', { ascending: true, nullsFirst: true }),
     getMyPodcastSummary(podcastId),
   ]);
 

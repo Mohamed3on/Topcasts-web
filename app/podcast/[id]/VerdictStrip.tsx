@@ -149,10 +149,15 @@ export default function VerdictStrip({
         {firstYear && (
           <div
             aria-hidden
-            className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground"
+            className="mt-1.5 flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground"
           >
             <span>{firstYear}</span>
-            {lastYear !== firstYear && <span>{lastYear}</span>}
+            {lastYear !== firstYear && (
+              <>
+                <span className="h-px min-w-3 flex-1 bg-slate-200" />
+                <span>{lastYear}</span>
+              </>
+            )}
           </div>
         )}
       </div>
