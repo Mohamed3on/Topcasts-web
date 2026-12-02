@@ -28,7 +28,7 @@ jobs:
           ls -R
 
       - name: Install Python dependencies
-        run: pip install twitter-api-client
+        run: pip install twscrape
 
       - name: Run Python script
         env:

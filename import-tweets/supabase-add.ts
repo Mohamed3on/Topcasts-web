@@ -3,14 +3,12 @@ import chalk from 'chalk';
 
 import {
   upsertEpisode,
-  insertEpisodeUrl,
+  upsertEpisodeUrl,
   upsertPodcastDetails,
 } from '../app/api/episode/db';
 import {
   cleanUrl,
   determineType,
-  getCheerio,
-  getHtml,
   scrapeDataByType,
   slugifyDetails,
   toPodcastData,
@@ -29,55 +27,6 @@ const supabase = await createClient(
     },
   },
 );
-
-async function getTimFerrissEpisodeLinks(url: string) {
-  const html = await getHtml(url);
-  const $ = await getCheerio(html);
-
-  let allLinks = $('article .listen-anywhere-sources a');
-
-  if (!allLinks.length) {
-    allLinks = $('a.podcast-block__link');
-  }
-
-  const appleLink = allLinks
-    .filter('[href*=".apple.com"]')
-    .attr('href')
-    ?.replace('itunes.apple.com', 'podcasts.apple.com');
-
-  const spotifyLink = allLinks
-    .filter('[href*="open.spotify.com/episode"]')
-    .attr('href');
-
-  if (!appleLink && !spotifyLink) {
-    return null;
-  }
-
-  console.log('Apple:', appleLink);
-  console.log('Spotify:', spotifyLink);
-
-  return {
-    appleLink,
-    spotifyLink,
-  };
-}
-
-async function getHubermanLabEpisodeLinks(url: string) {
-  const html = await getHtml(url);
-  const $ = await getCheerio(html);
-
-  const appleLink = $('a.chip-platform[href*="podcasts.apple.com"]').attr(
-    'href',
-  );
-  const spotifyLink = $(
-    'a.chip-platform[href*="open.spotify.com/episode"]',
-  ).attr('href');
-
-  return {
-    appleLink,
-    spotifyLink,
-  };
-}
 
 async function updateEpisodeDetails({
   type,
@@ -120,7 +69,7 @@ async function updateEpisodeDetails({
       return { error: 'Failed to upsert episode', status: 500 };
     }
 
-    const { error: urlError } = await insertEpisodeUrl(
+    const { error: urlError } = await upsertEpisodeUrl(
       supabase,
       cleanedUrl,
       episode.id,
@@ -165,49 +114,7 @@ async function processTweets() {
         return;
       }
 
-      if (url.includes('hubermanlab.com')) {
-        console.log(chalk.yellow('🔍 Scraping Huberman Lab episode links...'));
-        console.log(chalk.yellow('🔗 URL:'), chalk.blue(url));
-        const links = await getHubermanLabEpisodeLinks(url);
-
-        let id;
-        if (links?.spotifyLink) {
-          id = await handleEpisodeURL(links.spotifyLink, tweetsToProcess);
-        } else if (links?.appleLink) {
-          id = await handleEpisodeURL(links.appleLink, tweetsToProcess);
-        }
-
-        if (id) {
-          if (links?.appleLink && links?.spotifyLink) {
-            await insertEpisodeUrl(supabase, links.appleLink, id, 'apple');
-            await insertEpisodeUrl(supabase, links.spotifyLink, id, 'spotify');
-          }
-        } else {
-          console.log(
-            chalk.red('❌ No valid links found for Huberman Lab episode:'),
-            chalk.blue(url),
-          );
-        }
-        return;
-      }
-      // if tim ferris link, get the apple/spotify urls
-      if (url.includes('tim.blog')) {
-        console.log(chalk.yellow('🔍 Scraping Tim Ferriss episode links...'));
-        console.log(chalk.yellow('🔗 URL:'), chalk.blue(url));
-
-        const links = await getTimFerrissEpisodeLinks(url);
-        if (links?.appleLink) {
-          const id = await handleEpisodeURL(links.appleLink, tweetsToProcess);
-          if (links?.spotifyLink)
-            await insertEpisodeUrl(supabase, links.spotifyLink, id, 'spotify');
-        } else {
-          console.log(
-            chalk.red('❌ No links found for Tim Ferriss episode:'),
-            chalk.blue(url),
-          );
-          return;
-        }
-      } else await handleEpisodeURL(url, tweetsToProcess);
+      await handleEpisodeURL(url, tweetsToProcess);
     }),
   );
 }

@@ -1,132 +1,72 @@
+import asyncio
 import datetime
 import json
 import os
 import urllib.parse
 
-from twitter.search import Search
+from twscrape import API
 
 DAYS_TO_SEARCH = 14
 
 
-# Function to convert date string to datetime object
-def parse_date(date_str):
-    return datetime.datetime.strptime(date_str, "%a %b %d %H:%M:%S +0000 %Y")
+def is_episode_url(url):
+    return (
+        "https://open.spotify.com/episode" in url
+        or ("podcasts.apple.com" in url and "i=" in url)
+    )
 
 
-# Function to simplify tweets
 def simplify_tweet(tweet):
-    try:
-        urls = tweet["content"]["itemContent"]["tweet_results"]["result"]["legacy"][
-            "entities"
-        ]["urls"]
-    except KeyError:
-        return None
-
-    expanded_urls = [
-        url["expanded_url"]
-        for url in urls
-        if "expanded_url" in url
-        and (
-            "https://open.spotify.com/episode" in url["expanded_url"]
-            or (
-                "podcasts.apple.com" in url["expanded_url"]
-                and "i=" in url["expanded_url"]
-            )
-            or "tim.blog" in url["expanded_url"]
-            or "hubermanlab.com" in url["expanded_url"]
-        )
-    ]
+    expanded_urls = [link.url for link in tweet.links if is_episode_url(link.url)]
 
     if not expanded_urls:
         return None
 
-    created_at = tweet["content"]["itemContent"]["tweet_results"]["result"]["legacy"][
-        "created_at"
-    ]
-
-    screen_name = tweet["content"]["itemContent"]["tweet_results"]["result"]["core"][
-        "user_results"
-    ]["result"]["legacy"]["screen_name"]
-    favorite_count = tweet["content"]["itemContent"]["tweet_results"]["result"][
-        "legacy"
-    ]["favorite_count"]
-    tweet_id = tweet["content"]["itemContent"]["tweet_results"]["result"]["legacy"][
-        "id_str"
-    ]
-    tweet_text = tweet["content"]["itemContent"]["tweet_results"]["result"]["legacy"][
-        "full_text"
-    ]
-
     return {
         "expanded_urls": expanded_urls,
-        "screen_name": screen_name,
-        "favorite_count": favorite_count,
-        "tweet_id": tweet_id,
-        "tweet_text": tweet_text,
-        "created_at": created_at,
+        "screen_name": tweet.user.username,
+        "favorite_count": tweet.likeCount,
+        "tweet_id": tweet.id_str,
+        "tweet_text": tweet.rawContent,
+        "created_at": tweet.date.isoformat(),
     }
 
 
-# Main function
-def main():
-    search = Search(
-        cookies={
-            "ct0": os.environ["ct0"],
-            "auth_token": os.environ["auth_token"],
-        },
-        save=True,
-        debug=1,
+async def main():
+    api = API(os.path.join(os.path.dirname(__file__), "accounts.db"))
+    await api.pool.add_account(
+        "cookie_account",
+        "unused",
+        "unused",
+        "unused",
+        cookies=f"auth_token={os.environ['auth_token']}; ct0={os.environ['ct0']}",
     )
 
     since_date = (
         datetime.datetime.now() - datetime.timedelta(days=DAYS_TO_SEARCH)
     ).strftime("%Y-%m-%d")
-    res = search.run(
-        limit=500,
-        retries=15,
-        queries=[
-            {
-                "category": "Latest",
-                "query": f"tim.blog min_faves:2 since:{since_date}",
-            },
-            {
-                "category": "Latest",
-                "query": f"hubermanlab.com/episode min_faves:2 since:{since_date}",
-            },
-            {
-                "category": "Latest",
-                "query": f"open.spotify.com/episode list:815723390048866304 min_faves:1 since:{since_date}",
-            },
-            {
-                "category": "Latest",
-                "query": f"podcasts.apple.com list:815723390048866304 min_faves:1 since:{since_date}",
-            },
-            {
-                "category": "Latest",
-                "query": f" open.spotify.com/episode tferriss since:{since_date}",
-            },
-            {
-                "category": "Latest",
-                "query": f" podcasts.apple.com tferriss since:{since_date}",
-            },
-        ],
-    )
+    # One source per query: X search handles OR poorly.
+    queries = [
+        f"open.spotify.com/episode list:815723390048866304 min_faves:1 since:{since_date}",
+        f"podcasts.apple.com list:815723390048866304 min_faves:1 since:{since_date}",
+    ]
 
     parsed_tweets = {}
 
-    for query_res in res:
-        for tweet in query_res:
+    for query in queries:
+        count = 0
+        async for tweet in api.search(query, limit=500, kv={"product": "Latest"}):
+            count += 1
             simplified_tweet = simplify_tweet(tweet)
-            if not simplified_tweet or simplified_tweet["tweet_id"] in parsed_tweets:
-                continue
-            else:
+            if simplified_tweet and simplified_tweet["tweet_id"] not in parsed_tweets:
                 parsed_tweets[simplified_tweet["tweet_id"]] = simplified_tweet
+        print(f"{count} tweets for: {query}")
 
-    print(f"Found {len(parsed_tweets)} tweets out of {len(res)} queries")
+    print(f"Found {len(parsed_tweets)} tweets with episode links")
 
     parsed_tweets = sorted(
         parsed_tweets.values(),
-        key=lambda tweet: parse_date(tweet["created_at"]),
+        key=lambda tweet: tweet["created_at"],
         reverse=True,  # Most recent tweets first
     )
 
@@ -169,4 +109,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
