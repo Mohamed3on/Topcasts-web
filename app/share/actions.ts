@@ -2,13 +2,19 @@
 
 import { createClient } from '@/utils/supabase/ssr';
 import { cleanUrl, determineType } from '@/app/api/episode/utils';
-import { processNewEpisode, lookupEpisodeByUrl } from '@/app/api/episode/process';
+import {
+  processNewEpisode,
+  lookupEpisodeByUrl as lookupEpisode,
+} from '@/app/api/episode/process';
 import { ReviewType } from '@/app/api/types';
 import { sendTelegramAlert } from '@/utils/telegram';
 import { saveReviewInBackground } from './background';
 
-// Re-export as server action for PollAndRedirect
-export { lookupEpisodeByUrl };
+// A real function, not a re-export: the production build drops a bare
+// re-export from a 'use server' file, so PollAndRedirect's calls 500'd.
+export async function lookupEpisodeByUrl(url: string) {
+  return lookupEpisode(url);
+}
 
 /**
  * Server action for sharing an episode. Used by the manual form
@@ -36,7 +42,7 @@ export async function shareEpisode(
     return { error: 'Unsupported URL, must be Apple, Spotify, or Castro' };
   }
 
-  const existing = await lookupEpisodeByUrl(url);
+  const existing = await lookupEpisode(url);
   if (existing) {
     saveReviewInBackground(existing.id, userId, rating, reviewText);
     return { id: existing.id, slug: existing.slug };
