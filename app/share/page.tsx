@@ -1,14 +1,11 @@
 import { redirect } from 'next/navigation';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { ShareForm } from './ShareForm';
-import { PollAndRedirect } from './PollAndRedirect';
+import { SaveAndRedirect } from './SaveAndRedirect';
 import { createClient } from '@/utils/supabase/ssr';
 import { determineType } from '@/app/api/episode/utils';
-import { lookupEpisodeByUrl } from './actions';
-import {
-  processEpisodeInBackground,
-  saveReviewInBackground,
-} from './background';
+import { lookupEpisodeByUrl } from '@/app/api/episode/process';
+import { saveReviewInBackground } from './background';
 
 export default async function SharePage({
   searchParams,
@@ -33,8 +30,9 @@ export default async function SharePage({
   const validRating =
     rating === 'like' || rating === 'dislike' ? rating : undefined;
 
-  // Auto-submit path (iOS Shortcut): handle everything server-side.
-  // Returns a lightweight confirmation page — no redirect, no client JS.
+  // Auto-submit path (iOS Shortcut).
+  // A stored episode redirects at once; a new one shows the vote while
+  // SaveAndRedirect scrapes and saves it, then opens it.
   if (validRating) {
     const isValid = (() => {
       try {
@@ -65,8 +63,6 @@ export default async function SharePage({
         redirect(episodePath);
       }
 
-      processEpisodeInBackground(url, validRating, user.id);
-
       const isLike = validRating === 'like';
       const Icon = isLike ? ThumbsUp : ThumbsDown;
       const iconColor = isLike ? 'text-green-500 bg-green-500/10' : 'text-red-500 bg-red-500/10';
@@ -80,7 +76,7 @@ export default async function SharePage({
             <h1 className="text-xl font-bold">
               {isLike ? 'Liked' : 'Disliked'}!
             </h1>
-            <PollAndRedirect url={url} />
+            <SaveAndRedirect url={url} rating={validRating} />
           </div>
         </main>
       );

@@ -1,24 +1,21 @@
 'use server';
 
+import { after } from 'next/server';
 import { createClient } from '@/utils/supabase/ssr';
 import { cleanUrl, determineType } from '@/app/api/episode/utils';
 import {
+  lookupEpisodeByUrl,
   processNewEpisode,
-  lookupEpisodeByUrl as lookupEpisode,
+  revalidateReviewTags,
+  saveReview,
 } from '@/app/api/episode/process';
 import { ReviewType } from '@/app/api/types';
 import { sendTelegramAlert } from '@/utils/telegram';
 import { saveReviewInBackground } from './background';
 
-// A real function, not a re-export: the production build drops a bare
-// re-export from a 'use server' file, so PollAndRedirect's calls 500'd.
-export async function lookupEpisodeByUrl(url: string) {
-  return lookupEpisode(url);
-}
-
 /**
- * Server action for sharing an episode. Used by the manual form
- * (when no rating is pre-selected in the URL).
+ * Server action for sharing an episode: the manual form, and the iOS Shortcut
+ * page (SaveAndRedirect) when the episode isn't stored yet.
  */
 export async function shareEpisode(
   url: string,
@@ -42,17 +39,25 @@ export async function shareEpisode(
     return { error: 'Unsupported URL, must be Apple, Spotify, or Castro' };
   }
 
-  const existing = await lookupEpisode(url);
+  const existing = await lookupEpisodeByUrl(url);
   if (existing) {
     saveReviewInBackground(existing.id, userId, rating, reviewText);
     return { id: existing.id, slug: existing.slug };
   }
 
-  // New episode — scrape and persist (blocking for manual form,
-  // since the user expects to see the episode page after)
+  // New episode: scrape and persist, then save the vote after the response.
+  // after() waits on the scrape too, so it still finishes if the page closes
+  // mid-scrape (Workers cancel a request once its client leaves).
+  const saved = processNewEpisode(type, cleanedUrl);
+  after(async () => {
+    const episode = await saved.catch(() => null);
+    if (!episode) return;
+    await saveReview(episode.id, userId, rating, reviewText);
+    revalidateReviewTags(episode.id);
+  });
+
   try {
-    const { id, slug } = await processNewEpisode(type, cleanedUrl);
-    saveReviewInBackground(id, userId, rating, reviewText);
+    const { id, slug } = await saved;
     return { id, slug };
   } catch (error) {
     console.error('Error processing episode:', error);
