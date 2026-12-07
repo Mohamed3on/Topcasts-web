@@ -18,7 +18,4 @@ jobs:
       - run: bun install
 
       - name: Run scraper health checks
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: bun scripts/scraper-health-check.ts
