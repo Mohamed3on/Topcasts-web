@@ -13,7 +13,7 @@ const CHECKS = [
   },
   {
     name: 'Castro',
-    url: 'https://castro.fm/episode/ng9KUk',
+    url: 'https://castro.fm/episode/PYl01A',
     scrape: scrapeCastroEpisodeDetails,
     required: ['episode_name', 'podcast_name', 'image_url', 'duration'] as const,
   },
