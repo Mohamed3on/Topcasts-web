@@ -1,10 +1,16 @@
+// Alerts go to the on-call assistant on the box (the BJJ watcher's /tell, which it reads; secrets ONCALL_URL and ONCALL_KEY), which
+// tells Mohamed what they mean. Without those secrets, straight to Telegram as before.
 export async function sendTelegramAlert(message: string) {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-
-  if (!botToken || !chatId) return;
+  const { ONCALL_URL, ONCALL_KEY, TELEGRAM_BOT_TOKEN: botToken, TELEGRAM_CHAT_ID: chatId } = process.env;
 
   try {
+    if (ONCALL_URL && ONCALL_KEY) {
+      await fetch(ONCALL_URL, { method: 'POST', headers: { 'x-crawl-key': ONCALL_KEY }, body: `TopCasts: ${message}` });
+      return;
+    }
+
+    if (!botToken || !chatId) return;
+
     await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
