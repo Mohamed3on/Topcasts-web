@@ -22,6 +22,7 @@ NEXT_PUBLIC_SUPABASE_URL = "https://dupqaaqpafucdxrmrmkv.supabase.co"
 # SUPABASE_JWT_SECRET - Supabase JWT secret for token verification
 # ct0 - Twitter/X ct0 token
 # auth_token - Twitter/X auth token
+# ONCALL_URL, ONCALL_KEY - the on-call assistant's alert inbox (scraping failure alerts)
 # TELEGRAM_BOT_TOKEN - Telegram bot token for scraping failure alerts
 # TELEGRAM_CHAT_ID - Telegram chat ID for scraping failure alerts
 

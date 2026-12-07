@@ -13,7 +13,7 @@ const CHECKS = [
   },
   {
     name: 'Castro',
-    url: 'https://castro.fm/episode/ng9KUk',
+    url: 'https://castro.fm/episode/PYl01A',
     scrape: scrapeCastroEpisodeDetails,
     required: ['episode_name', 'podcast_name', 'image_url', 'duration'] as const,
   },
@@ -25,17 +25,9 @@ const CHECKS = [
   },
 ];
 
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-
+// A failure fails the run, which the on-call assistant on the box tells Mohamed about (~/oncall/bin/feed.ts).
 async function sendAlert(msg: string) {
   console.error(msg);
-  if (!BOT_TOKEN || !CHAT_ID) return;
-  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: CHAT_ID, text: msg }),
-  }).catch(() => {});
 }
 
 async function runCheck(check: (typeof CHECKS)[number]) {
