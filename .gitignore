@@ -70,3 +70,6 @@ data/backups/
 
 # Supabase CLI link state (supabase link)
 supabase/.temp
+
+# Claude Code local permissions
+.claude/settings.local.json
