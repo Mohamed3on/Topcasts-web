@@ -1,6 +1,7 @@
 import PodcastEpisodes from '@/app/podcast/[id]/PodcastEpisodes';
 import PodcastVerdicts from '@/app/podcast/[id]/PodcastVerdicts';
 import YourRank from '@/app/podcast/[id]/YourRank';
+import { ShowDescription } from '@/app/podcast/[id]/ShowDescription';
 import AppleIcon from '@/components/AppleIcon';
 import { SpotifyIcon } from '@/components/SpotifyIcon';
 import { Button } from '@/components/ui/button';
@@ -117,7 +118,7 @@ export default async function PodcastPage({
                 href={podcast.website!}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="relative rounded-sm text-sm after:absolute after:-inset-x-1 after:-inset-y-3 text-muted-foreground underline decoration-slate-300 underline-offset-4 hover:text-foreground hover:decoration-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {website}
               </a>
@@ -139,11 +140,7 @@ export default async function PodcastPage({
         <Players players={players} className="w-full" />
       </div>
 
-      {podcast.description && (
-        <p className="mt-6 line-clamp-3 max-w-prose text-pretty text-muted-foreground">
-          {podcast.description}
-        </p>
-      )}
+      {podcast.description && <ShowDescription text={podcast.description} />}
 
       <section aria-label="Ratings" className="mt-8">
         <Suspense fallback={<Skeleton className="h-16 w-full" />}>
