@@ -1,7 +1,6 @@
 import PodcastEpisodes from '@/app/podcast/[id]/PodcastEpisodes';
 import PodcastVerdicts from '@/app/podcast/[id]/PodcastVerdicts';
 import YourRank from '@/app/podcast/[id]/YourRank';
-import { ShowDescription } from '@/app/podcast/[id]/ShowDescription';
 import AppleIcon from '@/components/AppleIcon';
 import { SpotifyIcon } from '@/components/SpotifyIcon';
 import { Button } from '@/components/ui/button';
@@ -140,7 +139,11 @@ export default async function PodcastPage({
         <Players players={players} className="w-full" />
       </div>
 
-      {podcast.description && <ShowDescription text={podcast.description} />}
+      {podcast.description && (
+        <p className="mt-6 max-w-prose text-pretty text-muted-foreground">
+          {podcast.description}
+        </p>
+      )}
 
       <section aria-label="Ratings" className="mt-8">
         <Suspense fallback={<Skeleton className="h-16 w-full" />}>
