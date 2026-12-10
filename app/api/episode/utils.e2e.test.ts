@@ -86,6 +86,21 @@ test('scrapes Castro episode details and hydrates metadata via Apple', async () 
   expect(result.episode_itunes_id).toBeUndefined();
 });
 
+test('scrapes a Castro series link via Player FM', async () => {
+  const result = await scrapeCastroEpisodeDetails(
+    'https://castro.fm/series/3550072/553927666',
+  );
+
+  expect(result.episode_name).toBe('Worth $10M at 57: “I Won’t Trade My Time”');
+  expect(result.podcast_name).toBe('Moneywise');
+  expect(result.artist_name).toBe('Hampton');
+  expect(result.rss_feed).toBe('https://feeds.transistor.fm/moneywise');
+  expect(result.image_url).toMatch(/^https:\/\//);
+  expect(result.audio_url).toMatch(/^https:\/\//);
+  expect(result.duration).toBe(3492000);
+  expect(result.date_published).toBe('2026-11-10T10:00:00.000Z');
+});
+
 test('scrapes Castro episode with all fields populated', async () => {
   const result = await scrapeCastroEpisodeDetails(
     'https://castro.fm/episode/tKdldz',

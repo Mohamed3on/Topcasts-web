@@ -14,7 +14,10 @@ export function determineType(urlString: string): EpisodeType | null {
     return 'apple';
   if (url.hostname === 'open.spotify.com' && url.pathname.includes('/episode/'))
     return 'spotify';
-  if (url.hostname === 'castro.fm' && url.pathname.includes('/episode/'))
+  if (
+    url.hostname === 'castro.fm' &&
+    /^\/(episode\/|series\/\d+\/\d+)/.test(url.pathname)
+  )
     return 'castro';
   return null;
 }
@@ -588,6 +591,11 @@ export async function scrapeApplePodcastsEpisodeDetails(url: string) {
 // ── Castro ────────────────────────────────────────────────────────
 
 export async function scrapeCastroEpisodeDetails(url: string) {
+  // New share links (castro.fm/series/<show>/<episode>) only hand off to
+  // Player FM, whose public JSON has the episode under the same ids.
+  const series = new URL(url).pathname.match(/^\/series\/(\d+)\/(\d+)/);
+  if (series) return scrapePlayerFmEpisode(series[1], series[2]);
+
   const html = await getHtml(url);
   const $ = load(html);
 
@@ -692,6 +700,32 @@ export async function scrapeCastroEpisodeDetails(url: string) {
     audio_url,
     artist_name,
     podcast_genres,
+  };
+}
+
+async function scrapePlayerFmEpisode(
+  seriesId: string,
+  episodeId: string,
+): Promise<ScrapedEpisodeDetails> {
+  const res = await fetch(
+    `https://player.fm/series/${seriesId}/${episodeId}.json`,
+  );
+  if (!res.ok) throw new Error(`Player FM lookup failed: ${res.status}`);
+  const ep = await res.json();
+  if (!ep?.title) throw new Error('Episode not found');
+
+  return {
+    episode_name: ep.title,
+    description: ep.description || null,
+    podcast_name: ep.series?.title ?? '',
+    artist_name: ep.series?.author || undefined,
+    image_url: ep.series?.imageURL || null,
+    duration: ep.duration ? ep.duration * 1000 : null,
+    date_published: ep.publishedAt
+      ? new Date(ep.publishedAt * 1000).toISOString()
+      : null,
+    audio_url: ep.url || null,
+    rss_feed: ep.series?.url || undefined,
   };
 }
 
