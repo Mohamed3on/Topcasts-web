@@ -18,35 +18,44 @@ export type Database = {
         Row: {
           artist_name: string | null
           castro_id: string | null
+          description: string | null
           genres: string[] | null
           id: number
           image_url: string | null
           itunes_id: string | null
+          language: string | null
           name: string
           rss_feed: string | null
           spotify_id: string | null
+          website: string | null
         }
         Insert: {
           artist_name?: string | null
           castro_id?: string | null
+          description?: string | null
           genres?: string[] | null
           id?: number
           image_url?: string | null
           itunes_id?: string | null
+          language?: string | null
           name: string
           rss_feed?: string | null
           spotify_id?: string | null
+          website?: string | null
         }
         Update: {
           artist_name?: string | null
           castro_id?: string | null
+          description?: string | null
           genres?: string[] | null
           id?: number
           image_url?: string | null
           itunes_id?: string | null
+          language?: string | null
           name?: string
           rss_feed?: string | null
           spotify_id?: string | null
+          website?: string | null
         }
         Relationships: []
       }

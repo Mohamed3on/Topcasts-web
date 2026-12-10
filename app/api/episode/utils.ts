@@ -447,6 +447,32 @@ async function fetchFeedAuthor(feedUrl: string): Promise<string | undefined> {
   }
 }
 
+/** A show's own description (as plain text), website and language. */
+export async function fetchShowDetails(feedUrl: string) {
+  try {
+    const response = await fetch(feedUrl, {
+      signal: AbortSignal.timeout(15_000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Topcasts)' },
+    });
+    if (!response.ok) return null;
+    const $ = load(await response.text(), { xmlMode: true });
+    const channel = $('channel').first();
+    const tag = (name: string) =>
+      channel.children(name).first().text().trim() || undefined;
+    const html = tag('description') || tag('itunes\\:summary');
+    const website = tag('link');
+    return {
+      description: html
+        ? load(html).text().replace(/\s+/g, ' ').trim() || undefined
+        : undefined,
+      website: website && /^https?:\/\//.test(website) ? website : undefined,
+      language: tag('language')?.toLowerCase(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function plainTextToHtml(text: string): string {
   const escaped = text
     .replace(/&/g, '&amp;')
@@ -713,6 +739,10 @@ async function scrapePlayerFmEpisode(
   if (!res.ok) throw new Error(`Player FM lookup failed: ${res.status}`);
   const ep = await res.json();
   if (!ep?.title) throw new Error('Episode not found');
+  // Tags from the feed's own categories; the rest are Player FM keywords.
+  const genres: string[] = (ep.series?.tags ?? [])
+    .filter((t: { sources?: string[] }) => t.sources?.includes('categories'))
+    .map((t: { title: string }) => t.title);
 
   return {
     episode_name: ep.title,
@@ -726,6 +756,7 @@ async function scrapePlayerFmEpisode(
       : null,
     audio_url: ep.url || null,
     rss_feed: ep.series?.url || undefined,
+    podcast_genres: genres.length ? genres : undefined,
   };
 }
 

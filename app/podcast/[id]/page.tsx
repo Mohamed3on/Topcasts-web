@@ -82,6 +82,9 @@ export default async function PodcastPage({
     },
   ].filter((p) => !!p);
   const genres = (podcast.genres ?? []).filter((g) => g !== 'Podcasts');
+  const website = podcast.website
+    ? URL.parse(podcast.website)?.hostname.replace(/^www\./, '')
+    : undefined;
   const pageNumber = Number(page) || 1;
 
   return (
@@ -109,6 +112,16 @@ export default async function PodcastPage({
                 {podcast.artist_name}
               </p>
             )}
+            {website && (
+              <a
+                href={podcast.website!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {website}
+              </a>
+            )}
             {user && (
               <Suspense>
                 <YourRank podcastId={podcast.id} />
@@ -125,6 +138,12 @@ export default async function PodcastPage({
         <Genres genres={genres} />
         <Players players={players} className="w-full" />
       </div>
+
+      {podcast.description && (
+        <p className="mt-6 line-clamp-3 max-w-prose text-pretty text-muted-foreground">
+          {podcast.description}
+        </p>
+      )}
 
       <section aria-label="Ratings" className="mt-8">
         <Suspense fallback={<Skeleton className="h-16 w-full" />}>

@@ -99,6 +99,7 @@ test('scrapes a Castro series link via Player FM', async () => {
   expect(result.audio_url).toMatch(/^https:\/\//);
   expect(result.duration).toBe(3492000);
   expect(result.date_published).toBe('2026-11-10T10:00:00.000Z');
+  expect(result.podcast_genres).toEqual(['Trading', 'Entrepreneur', 'Business']);
 });
 
 test('scrapes Castro episode with all fields populated', async () => {

@@ -1,9 +1,11 @@
 import { revalidateTag } from 'next/cache';
+import { after } from 'next/server';
 
 import { supabaseAdmin } from '@/utils/supabase/server';
 import {
   cleanUrl,
   fetchAppleFeedUrl,
+  fetchShowDetails,
   slugifyDetails,
   toPodcastData,
   EpisodeType,
@@ -124,6 +126,7 @@ export async function processNewEpisode(
   revalidate(`podcast-details:${podcastId}`);
   revalidate(`podcast-metadata:${podcastId}`);
   revalidate('search-episodes');
+  after(() => fillShowDetails(podcastId));
 
   const { matchId, guid } = await findExistingEpisode(
     podcastId,
@@ -159,6 +162,20 @@ export async function processNewEpisode(
   }
 
   return { id: episode.id, slug: episode.slug ?? slug };
+}
+
+/** Fills a show's description, website and language from its feed, once. */
+async function fillShowDetails(podcastId: number) {
+  const { data: show } = await supabaseAdmin
+    .from('podcast')
+    .select('rss_feed, description')
+    .eq('id', podcastId)
+    .single();
+  if (!show?.rss_feed || show.description) return;
+  const details = await fetchShowDetails(show.rss_feed);
+  if (!details?.description) return;
+  await supabaseAdmin.from('podcast').update(details).eq('id', podcastId);
+  tryRevalidate(`podcast-details:${podcastId}`);
 }
 
 /**
