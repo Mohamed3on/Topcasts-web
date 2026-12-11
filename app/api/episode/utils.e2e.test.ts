@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
+  determineType,
   scrapeApplePodcastsEpisodeDetails,
   scrapeCastroEpisodeDetails,
 } from './utils';
@@ -100,6 +101,16 @@ test('scrapes a Castro series link via Player FM', async () => {
   expect(result.duration).toBe(3492000);
   expect(result.date_published).toBe('2026-11-10T10:00:00.000Z');
   expect(result.podcast_genres).toEqual(['Trading', 'Entrepreneur', 'Business']);
+});
+
+test('scrapes a Castro series link with a UUID show id from Castro', async () => {
+  const url =
+    'https://castro.fm/series/7011d35b-e70c-4243-9b3d-14c8a7677e4d/ZeSGHr';
+  expect(determineType(url)).toBe('castro');
+
+  const result = await scrapeCastroEpisodeDetails(url);
+  expect(result.episode_name).toContain('Nobody');
+  expect(result.audio_url).toMatch(/^https:\/\//);
 });
 
 test('scrapes Castro episode with all fields populated', async () => {

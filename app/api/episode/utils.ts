@@ -16,7 +16,7 @@ export function determineType(urlString: string): EpisodeType | null {
     return 'spotify';
   if (
     url.hostname === 'castro.fm' &&
-    /^\/(episode\/|series\/\d+\/\d+)/.test(url.pathname)
+    /^\/(episode|series\/[^/]+)\/[^/]+/.test(url.pathname)
   )
     return 'castro';
   return null;
@@ -618,9 +618,12 @@ export async function scrapeApplePodcastsEpisodeDetails(url: string) {
 
 export async function scrapeCastroEpisodeDetails(url: string) {
   // New share links (castro.fm/series/<show>/<episode>) only hand off to
-  // Player FM, whose public JSON has the episode under the same ids.
-  const series = new URL(url).pathname.match(/^\/series\/(\d+)\/(\d+)/);
-  if (series) return scrapePlayerFmEpisode(series[1], series[2]);
+  // Player FM. Numeric ids are Player FM's, read from its public JSON; other
+  // ids (UUID show, short episode id) are Castro's, served at /episode/<id>.
+  const series = new URL(url).pathname.match(/^\/series\/([^/]+)\/([^/]+)/);
+  if (series && /^\d+$/.test(series[1]) && /^\d+$/.test(series[2]))
+    return scrapePlayerFmEpisode(series[1], series[2]);
+  if (series) url = `https://castro.fm/episode/${series[2]}`;
 
   const html = await getHtml(url);
   const $ = load(html);
