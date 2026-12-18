@@ -1,17 +1,15 @@
-import { after } from 'next/server';
-
 // Alerts go to the on-call assistant on the box (the BJJ watcher's /tell, which it reads; secrets ONCALL_URL and ONCALL_KEY), which
 // tells Mohamed what they mean. Without those secrets, straight to Telegram as before.
 // Callers don't await it, and a Worker cancels a request's fetches once it has answered: inside a request it is held open with
-// after() (no alert reached the box since the move, 2026-12-18).
+// the Worker's waitUntil (no alert reached the box since the move, 2026-12-18). Read from OpenNext's per-request context by its
+// symbol, not next/server's after(): client components import this module too (through app/api/episode/utils.ts).
 export function sendTelegramAlert(message: string) {
   const sent = send(message);
+  const context = (globalThis as { [k: symbol]: { ctx?: { waitUntil(p: Promise<unknown>): void } } | undefined })[
+    Symbol.for('__cloudflare-context__')
+  ];
 
-  try {
-    after(sent);
-  } catch {
-    // Outside a request (a script, a test): the caller's own promise.
-  }
+  context?.ctx?.waitUntil(sent);
 
   return sent;
 }
