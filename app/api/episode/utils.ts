@@ -760,6 +760,10 @@ async function scrapePlayerFmEpisode(
     audio_url: ep.url || null,
     rss_feed: ep.series?.url || undefined,
     podcast_genres: genres.length ? genres : undefined,
+    // The link's show id is Castro's own (castro.fm/series/<id>): a new show
+    // needs an app id to be stored (check_podcast_identifier), and Player FM
+    // gives none.
+    castro_id: seriesId,
   };
 }
 

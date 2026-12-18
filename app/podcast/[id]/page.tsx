@@ -69,7 +69,10 @@ export default async function PodcastPage({
     },
     podcast.castro_id && {
       name: 'Castro',
-      url: `https://castro.fm/podcast/${podcast.castro_id}`,
+      // Numeric: a show from a castro.fm/series link (Castro's newer ids).
+      url: /^\d+$/.test(podcast.castro_id)
+        ? `https://castro.fm/series/${podcast.castro_id}`
+        : `https://castro.fm/podcast/${podcast.castro_id}`,
       icon: (
         <Image
           src="/castro.jpg"

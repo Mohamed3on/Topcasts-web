@@ -101,6 +101,7 @@ test('scrapes a Castro series link via Player FM', async () => {
   expect(result.duration).toBe(3492000);
   expect(result.date_published).toBe('2026-11-10T10:00:00.000Z');
   expect(result.podcast_genres).toEqual(['Trading', 'Entrepreneur', 'Business']);
+  expect(result.castro_id).toBe('3550072');
 });
 
 test('scrapes a Castro series link with a UUID show id from Castro', async () => {
